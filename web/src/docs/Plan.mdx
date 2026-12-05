@@ -17,7 +17,10 @@ Storybook and a local prototype on sample data. Review the screens, change what�
 ## Phase 3: accounts and data
 - **Clerk**: sign-in (phone or email code, as ROAR does), 21+ check.
 - **Supabase**: pools, members (role organizer / member), cards, legs, placed bets, rules; row-level security so only a pool’s members see it; organizers alone change rules and publish. Clerk as Supabase’s third-party auth, as in ROAR.
-- Realtime: a friend’s leg shows up on everyone’s card as it’s added.
+- **Realtime (owner asked, Dec 5):** pushed, not polled. Supabase Realtime streams changes to `cards` and `legs` (filtered to the group) to every open phone, so a new pick or the lock shows up in well under a second.
+  - **Lock card** is one server-side function: it sets the card to locked in a transaction. Adding a pick checks the card is still open in the same transaction, so a pick that arrives after the lock is refused and the person is told.
+  - Safety net: the app re-checks every 15 seconds and whenever it comes back to the foreground, in case a push was missed (phone asleep, dropped connection).
+  - The prototype already works this way over the home Wi‑Fi (`web/live-server.ts`): measured 60–70 ms from one device to another.
 - Grading: settle legs from TheRundown results after games end.
 
 ## Phase 4: hosting

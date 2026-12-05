@@ -48,11 +48,14 @@ const PRESETS: [Preset, string][] = [
 ];
 
 function Panel({ store }: { store: ProtoStore }) {
-  const { s, pool, actions } = store;
+  const { s, pool, actions, live, devices } = store;
   return (
     <Stack spacing={1.5} sx={{ width: 280, p: 2.5, borderRadius: 4, bgcolor: '#fff', border: 1, borderColor: 'divider' }}>
       <Typography sx={{ fontSize: 17, fontWeight: 700 }}>Prototype controls</Typography>
-      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Sample board and made-up friends. Nothing is sent anywhere; it all lives in this browser.</Typography>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Sample board and made-up friends. {live === 'local' ? 'Running on this browser only.' : 'Shared live over your Wi‑Fi: open it on your phone too and changes show up on both at once.'}</Typography>
+      <Typography sx={{ fontSize: 13, fontWeight: 700, color: live === 'live' ? 'win.main' : live === 'offline' ? 'pending.main' : 'text.secondary' }}>
+        {live === 'live' ? `● Live · ${devices} device${devices === 1 ? '' : 's'} connected` : live === 'offline' ? '● Reconnecting…' : live === 'connecting' ? 'Connecting…' : 'Local only'}
+      </Typography>
       <Divider />
       <Typography sx={{ fontSize: 13, fontWeight: 700 }}>View as</Typography>
       <Select size="small" value={s.me} onChange={(e) => actions.setMe(e.target.value)}>
@@ -74,14 +77,14 @@ function Panel({ store }: { store: ProtoStore }) {
         <Button size="small" variant="outlined" onClick={() => actions.reset()}>Reset demo</Button>
         <Button size="small" variant="outlined" onClick={actions.signOut}>Sign out</Button>
       </Stack>
-      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Try: tap a price on Board · “Add your pick” and search “jok” · view as Dee (member) · Record → Who shows up · join code DEGEN7.</Typography>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Try live: Mac as Alex (organizer), phone as Dee. Add a pick on the phone, then tap Lock card on the Mac: both update at once.</Typography>
     </Stack>
   );
 }
 
 export function App({ framed: framedProp }: { framed?: boolean }) {
   const store = useProtoStore();
-  const { s, pool, card, actions } = store;
+  const { s, pool, card, actions, live, message } = store;
   const wide = useMediaQuery('(min-width: 700px)');
   const framed = framedProp ?? wide;
 
@@ -99,6 +102,8 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   const [sport, setSport] = useState<Sport | 'ALL'>('ALL');
 
   useEffect(() => setStack([]), [s.poolId]);
+  // A friend's change arriving live (or your own action refused) shows as a toast.
+  useEffect(() => { if (message) setToast(message.text); }, [message]);
 
   const push = (r: Route) => setStack((x) => [...x, r]);
   const pop = () => setStack((x) => x.slice(0, -1));
@@ -151,6 +156,7 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
         {...ctx}
         games={GAMES}
         personOf={personById}
+        live={live}
         onAdd={() => openSearch()}
         onRemove={actions.removeLeg}
         onPublish={() => { actions.publish(); setToast('Card locked. Picks are logged.'); }}

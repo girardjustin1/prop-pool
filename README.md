@@ -13,7 +13,8 @@ cd web
 pnpm install
 pnpm storybook    # http://localhost:6045 — Foundations, Components, every screen state, the full prototype
 pnpm prototype    # http://localhost:5345 — the clickable app with a control panel
-pnpm exec vite --port 5345 --host   # same, reachable from a phone on the same Wi-Fi
+pnpm exec vite --port 5345 --host   # same, reachable from a phone on the same Wi-Fi;
+                                    # every open device shares one live card (web/live-server.ts)
 pnpm test         # odds maths, card rules, search
 pnpm typecheck
 ```

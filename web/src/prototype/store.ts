@@ -1,17 +1,24 @@
 /**
- * The prototype's state: everything lives in the browser (localStorage), on the sample board.
- * When Supabase is hooked up these actions become its writes; the screens don't change.
+ * The prototype's state, live across devices.
+ *
+ * Shared (the group's): pools, cards, history, inbox, the demo clock. It lives on the dev
+ * server (live-server.ts) and every change is pushed to every open phone and tab at once —
+ * lock the card on the Mac and your phone shows it locked within a second.
+ * Local (this device's): who you're viewing as, which group, signed in.
+ *
+ * Writes name the version they're based on. If someone else changed the card first, the
+ * server answers with the latest state and the action replays on top of it, with the rules
+ * checked again: a pick that arrives after the organizer locked the card is refused, and the
+ * person is told. Without the dev server (Storybook) it runs on this browser alone.
+ * When Supabase is hooked up, this becomes Supabase Realtime; the screens don't change.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, Pick, Pool, Role, Rules } from '../domain/types';
+import { canAdd, canPublish } from '../domain/rules';
 import { CARDS, HISTORY, ME, NOW, POOLS, TODAY, personById } from '../fixtures/pools';
 import type { InboxItem } from '../screens/PoolScreens';
 
-export interface ProtoState {
-  signedIn: boolean;
-  /** Who you're viewing as. */
-  me: string;
-  poolId: string;
+export interface ProtoShared {
   pools: Pool[];
   /** Today's card per pool. */
   cards: Record<string, Card>;
@@ -20,15 +27,27 @@ export interface ProtoState {
   inbox: InboxItem[];
 }
 
-const KEY = 'prop-pool-prototype-v1';
+export interface ProtoLocal {
+  signedIn: boolean;
+  /** Who this device is viewing as. */
+  me: string;
+  poolId: string;
+}
+
+export type ProtoState = ProtoShared & ProtoLocal;
+
+/** connecting → live (pushes arriving) · offline (reconnecting) · local (no server: this browser only). */
+export type LiveStatus = 'connecting' | 'live' | 'offline' | 'local';
+
+const SHARED_KEY = 'prop-pool-prototype-v2';
+const LOCAL_KEY = 'prop-pool-device-v1';
+/** The safety net: re-check this often in case a push was missed (a phone asleep, a dropped connection). */
+const SAFETY_POLL_MS = 15_000;
 
 export type Preset = keyof typeof CARDS;
 
-export function initialState(preset: Preset = 'filling'): ProtoState {
+export function initialShared(preset: Preset = 'filling'): ProtoShared {
   return {
-    signedIn: true,
-    me: ME,
-    poolId: POOLS[0].id,
     pools: structuredClone(POOLS),
     cards: {
       [POOLS[0].id]: structuredClone(CARDS[preset]),
@@ -45,38 +64,164 @@ export function initialState(preset: Preset = 'filling'): ProtoState {
   };
 }
 
-function load(): ProtoState {
+const initialLocal = (): ProtoLocal => ({ signedIn: true, me: ME, poolId: POOLS[0].id });
+
+function read<T>(key: string, fallback: () => T): T {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as ProtoState;
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw) as T;
   } catch {
-    /* fall through to a fresh demo */
+    /* fall through */
   }
-  return initialState();
+  return fallback();
 }
 
-let legSeq = 1000;
+const split = (s: ProtoState): [ProtoShared, ProtoLocal] => {
+  const { signedIn, me, poolId, ...shared } = s;
+  return [shared, { signedIn, me, poolId }];
+};
+
+/** One id per open tab, so a device doesn't announce its own changes back to itself. */
+const DEVICE = Math.random().toString(36).slice(2, 10);
+
+let legSeq = 1000 + Math.floor(Math.random() * 100000);
 const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+const first = (id: string) => personById(id).name.split(' ')[0];
+
+/** What changed on this group's card, in a line, for the "live" toast. */
+function describe(prev: ProtoShared, next: ProtoShared, poolId: string): string | null {
+  const a = prev.cards[poolId];
+  const b = next.cards[poolId];
+  if (!a || !b) return null;
+  if (a.status === 'open' && (b.status === 'published' || b.status === 'locked')) return `${b.publishedBy ? first(b.publishedBy) : 'An organizer'} locked the card`;
+  if (b.legs.length > a.legs.length) {
+    const added = b.legs.find((l) => !a.legs.some((x) => x.id === l.id));
+    return added ? `${first(added.personId)} added ${added.pick.label}` : 'A pick was added';
+  }
+  if (b.legs.length < a.legs.length) return 'A pick was removed';
+  if (next.inbox[0]?.id !== prev.inbox[0]?.id) return next.inbox[0]?.text ?? null;
+  return null;
+}
+
+type Action = (s: ProtoState) => ProtoState | null;
 
 export function useProtoStore() {
-  const [s, setS] = useState<ProtoState>(load);
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  }, [s]);
+  const [shared, setSharedState] = useState<ProtoShared>(() => read(SHARED_KEY, () => initialShared()));
+  const [local, setLocalState] = useState<ProtoLocal>(() => read(LOCAL_KEY, initialLocal));
+  const [live, setLive] = useState<LiveStatus>('connecting');
+  const [devices, setDevices] = useState(1);
+  /** The latest message for a toast: a friend's change arriving, or your own action refused. */
+  const [message, setMessage] = useState<{ text: string; n: number } | null>(null);
+  const sharedRef = useRef(shared);
+  const localRef = useRef(local);
+  const version = useRef(0);
+  const liveRef = useRef<LiveStatus>('connecting');
 
-  const update = useCallback((f: (s: ProtoState) => ProtoState) => setS((x) => f(structuredClone(x))), []);
+  const say = useCallback((text: string) => setMessage((m) => ({ text, n: (m?.n ?? 0) + 1 })), []);
+  const setShared = useCallback((s: ProtoShared) => { sharedRef.current = s; setSharedState(s); }, []);
+  const setLocal = useCallback((l: ProtoLocal) => { localRef.current = l; setLocalState(l); }, []);
+  const setStatus = useCallback((s: LiveStatus) => { liveRef.current = s; setLive(s); }, []);
+
+  useEffect(() => localStorage.setItem(SHARED_KEY, JSON.stringify(shared)), [shared]);
+  useEffect(() => localStorage.setItem(LOCAL_KEY, JSON.stringify(local)), [local]);
+
+  const post = useCallback(async (state: ProtoShared, force = false) => {
+    const res = await fetch('/api/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: version.current, state, from: DEVICE, force }) });
+    return res;
+  }, []);
+
+  /** A newer state from the server: take it, and say what a friend changed. */
+  const receive = useCallback((v: number, state: ProtoShared | null, from: string) => {
+    if (state === null) {
+      // A freshly started server with no card yet: give it ours.
+      if (liveRef.current !== 'local') post(sharedRef.current, true).then(async (r) => { if (r.ok) version.current = (await r.json()).version; });
+      return;
+    }
+    if (v <= version.current) return;
+    version.current = v;
+    const text = from !== DEVICE && from !== 'server' ? describe(sharedRef.current, state, localRef.current.poolId) : null;
+    setShared(state);
+    if (text) say(text);
+  }, [post, say, setShared]);
+
+  // Connect: load the shared card, then listen for pushes; re-check every 15 s and on wake.
+  useEffect(() => {
+    let es: EventSource | null = null;
+    let stopped = false;
+    const check = () =>
+      fetch('/api/live', { cache: 'no-store' })
+        .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : Promise.reject(new Error('no live server'))))
+        .then((d: { version: number; state: ProtoShared | null; clients: number }) => { receive(d.version, d.state, 'server'); setDevices(Math.max(1, d.clients)); });
+    check()
+      .then(() => {
+        if (stopped) return;
+        es = new EventSource('/api/live/events');
+        es.onopen = () => setStatus('live');
+        es.onerror = () => setStatus('offline');
+        es.onmessage = (e) => {
+          const d = JSON.parse(e.data);
+          if (d.type === 'presence') return setDevices(Math.max(1, d.clients));
+          receive(d.version, d.state, d.from);
+        };
+      })
+      .catch(() => setStatus('local'));
+    const poll = window.setInterval(() => { if (liveRef.current !== 'local') check().catch(() => setStatus('offline')); }, SAFETY_POLL_MS);
+    const wake = () => { if (document.visibilityState === 'visible' && liveRef.current !== 'local') check().catch(() => {}); };
+    document.addEventListener('visibilitychange', wake);
+    return () => { stopped = true; es?.close(); window.clearInterval(poll); document.removeEventListener('visibilitychange', wake); };
+  }, [receive, setStatus]);
+
+  /**
+   * Run an action: apply it here at once, then send it. If a friend changed the card first,
+   * replay it on their version (rules re-checked); an action that no longer applies returns
+   * null and the person hears `refused`.
+   */
+  const update = useCallback(async (f: Action, refused?: string) => {
+    const before = sharedRef.current;
+    const next = f({ ...structuredClone(before), ...localRef.current });
+    if (!next) { if (refused) say(refused); return; }
+    const [s, l] = split(next);
+    setLocal(l);
+    if (JSON.stringify(s) === JSON.stringify(before)) return; // only this device's view changed
+    setShared(s);
+    if (liveRef.current === 'local') return;
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const res = await post(sharedRef.current);
+        if (res.ok) { version.current = (await res.json()).version; return; }
+        if (res.status !== 409) return;
+        const latest = (await res.json()) as { version: number; state: ProtoShared };
+        version.current = latest.version;
+        const again = f({ ...structuredClone(latest.state), ...localRef.current });
+        if (!again) { setShared(latest.state); if (refused) say(refused); return; }
+        setShared(split(again)[0]);
+      }
+    } catch {
+      setStatus('offline');
+    }
+  }, [post, say, setLocal, setShared, setStatus]);
+
+  const s: ProtoState = { ...shared, ...local };
   const pool = s.pools.find((p) => p.id === s.poolId) ?? s.pools[0];
   const card = s.cards[pool.id];
   const note = (x: ProtoState, text: string, personId?: string) => {
-    x.inbox.unshift({ id: `i${Date.now()}`, text, personId, at: x.now, unread: personId !== x.me });
+    x.inbox.unshift({ id: `i${Date.now()}-${DEVICE}`, text, personId, at: x.now, unread: true });
   };
+  const poolOf = (x: ProtoState) => x.pools.find((p) => p.id === x.poolId)!;
 
   return {
     s,
     pool,
     card,
+    live,
+    devices,
+    message,
     actions: {
-      reset: (preset?: Preset) => setS(initialState(preset)),
+      reset: (preset?: Preset) => {
+        const fresh = initialShared(preset);
+        setShared(fresh);
+        if (liveRef.current !== 'local') post(fresh, true).then(async (r) => { if (r.ok) version.current = (await r.json()).version; }).catch(() => {});
+      },
       setMe: (me: string) => update((x) => ({ ...x, me })),
       setNow: (now: string) => update((x) => ({ ...x, now })),
       signIn: () => update((x) => ({ ...x, signedIn: true })),
@@ -86,31 +231,29 @@ export function useProtoStore() {
       addLeg: (pick: Pick, noteText: string) =>
         update((x) => {
           const c = x.cards[x.poolId];
+          if (!canAdd(c, poolOf(x), x.me, pick, x.now).ok) return null; // locked (or full) a moment ago
           c.legs.push({ id: `leg-${++legSeq}`, personId: x.me, pick, note: noteText || undefined, addedAt: x.now, result: 'pending' });
-          note(x, `${x.me === ME ? 'You' : personById(x.me).name.split(' ')[0]} added ${pick.label}`, x.me);
+          note(x, `${first(x.me)} added ${pick.label}`, x.me);
           return x;
-        }),
+        }, 'The card was locked before your pick went in.'),
       removeLeg: (legId: string) =>
         update((x) => {
           const c = x.cards[x.poolId];
+          if (c.status !== 'open') return null;
           c.legs = c.legs.filter((l) => l.id !== legId);
           return x;
-        }),
-      closePicks: () =>
-        update((x) => {
-          x.cards[x.poolId].status = 'locked';
-          return x;
-        }),
+        }, 'The card is locked; picks can’t change now.'),
       publish: () =>
         update((x) => {
           const c = x.cards[x.poolId];
+          if (!canPublish(c, poolOf(x), x.me).ok) return null;
           Object.assign(c, { status: 'published', publishedAt: x.now, publishedBy: x.me });
-          note(x, `${x.pools.find((p) => p.id === x.poolId)?.name}’s card is locked: ${c.legs.length} legs.`);
+          note(x, `${first(x.me)} locked ${poolOf(x).name}’s card: ${c.legs.length} legs.`, x.me);
           return x;
-        }),
+        }, 'Someone already locked the card.'),
       saveRules: (rules: Rules, name?: string) =>
         update((x) => {
-          const p = x.pools.find((pl) => pl.id === x.poolId)!;
+          const p = poolOf(x);
           p.rules = rules;
           if (name) p.name = name;
           return x;
@@ -133,13 +276,13 @@ export function useProtoStore() {
         }),
       setRole: (personId: string, role: Role) =>
         update((x) => {
-          const m = x.pools.find((pl) => pl.id === x.poolId)!.members.find((mm) => mm.personId === personId);
+          const m = poolOf(x).members.find((mm) => mm.personId === personId);
           if (m) m.role = role;
           return x;
         }),
       removeMember: (personId: string) =>
         update((x) => {
-          const p = x.pools.find((pl) => pl.id === x.poolId)!;
+          const p = poolOf(x);
           p.members = p.members.filter((m) => m.personId !== personId);
           return x;
         }),

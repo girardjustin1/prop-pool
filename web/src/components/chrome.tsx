@@ -18,6 +18,7 @@ import LeaderboardOutlined from '@mui/icons-material/LeaderboardOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import { keyframes } from '@mui/material/styles';
 import { TOKENS } from '../theme/theme';
 
 /** True inside PhoneFrame: sheets position against the frame rather than the window. */
@@ -79,7 +80,7 @@ export function HeaderAvatar({ initials, onClick, unread = 0 }: { initials: stri
  * The navy header: back arrow (pushed screens), a bold title, then `right` (the group pill and
  * avatar on tab screens). `below`: tabs or chips pinned under it, on white.
  */
-export function AppHeader({ title, subtitle, onBack, right, below }: { title: string; subtitle?: string; onBack?: () => void; right?: ReactNode; below?: ReactNode }) {
+export function AppHeader({ title, subtitle, onBack, right, below, badge }: { title: string; subtitle?: string; onBack?: () => void; right?: ReactNode; below?: ReactNode; badge?: ReactNode }) {
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', bgcolor: 'navy.main', color: '#fff', px: 2, pt: 0.5, pb: 1.5, minHeight: 64 }}>
@@ -88,12 +89,34 @@ export function AppHeader({ title, subtitle, onBack, right, below }: { title: st
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontSize: 21, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{title}</Typography>
-          {subtitle && <Typography noWrap sx={{ fontSize: 13.5, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</Typography>}
+          {(subtitle || badge) && (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+              {subtitle && <Typography noWrap sx={{ fontSize: 13.5, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</Typography>}
+              {badge}
+            </Stack>
+          )}
         </Box>
         {right}
       </Stack>
       {below && <Box sx={{ bgcolor: 'background.default' }}>{below}</Box>}
     </Box>
+  );
+}
+
+const livePulse = keyframes`0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}70%{box-shadow:0 0 0 6px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}`;
+
+/**
+ * Live status in the header: a pulsing green dot while changes are being pushed to this phone,
+ * amber while it reconnects. Nothing when running on this browser alone.
+ */
+export function LiveBadge({ status }: { status: 'connecting' | 'live' | 'offline' | 'local' }) {
+  if (status === 'local' || status === 'connecting') return null;
+  const on = status === 'live';
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }} role="status" aria-label={on ? 'Live: changes show up instantly' : 'Reconnecting'}>
+      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: on ? '#34D399' : 'accent.main', animation: on ? `${livePulse} 1.8s infinite` : 'none' }} />
+      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: on ? '#34D399' : 'accent.main', letterSpacing: '0.04em' }}>{on ? 'LIVE' : 'RECONNECTING'}</Typography>
+    </Stack>
   );
 }
 

@@ -16,7 +16,7 @@ import type { Card, Game, Person, Pool } from '../domain/types';
 import { canPublish, legsBy, lockTime, roleOf, slotsLeft, waitingOn } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
-import { ActionBar, AppHeader, Note, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
+import { ActionBar, AppHeader, LiveBadge, Note, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
 import { SameGameNote, cardNumbers, hasSameGame } from '../components/bets';
 import { CrewRow, DeadlineRow, PersonBlock, type CrewMember } from '../components/crew';
 import { BetCard } from '../components/betcard';
@@ -38,6 +38,8 @@ export interface CardScreenProps extends TabChrome {
   onNudge?: (personId: string) => void;
   /** Show the publish sheet open (stories). */
   publishOpen?: boolean;
+  /** Live sync status: picks and the lock show up on every phone at once. */
+  live?: 'connecting' | 'live' | 'offline' | 'local';
 }
 
 const Band = () => <Box sx={{ height: 10, bgcolor: 'background.panel', mt: 1 }} />;
@@ -65,7 +67,7 @@ export function CardScreen(p: CardScreenProps) {
   const publishCheck = canPublish(card, pool, me);
   const { price } = cardNumbers(card, pool);
   const lock = lockTime(card, r);
-  const header = <AppHeader title="Today’s card" subtitle={fmtDay(card.date)} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
+  const header = <AppHeader title="Today’s card" subtitle={fmtDay(card.date)} badge={p.live ? <LiveBadge status={p.live} /> : undefined} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
   const nudge = (id: string) => { setNudged((x) => new Set(x).add(id)); p.onNudge?.(id); };
 
   // ---- Published or settled: the FanDuel bet card ------------------------------------------
