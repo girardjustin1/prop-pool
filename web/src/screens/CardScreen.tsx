@@ -1,0 +1,180 @@
+/**
+ * Card (tab 2): today's card, built together like a group order. While picks are open it reads
+ * like Uber Eats' group order with Resy's party row: the rules line, the lock row, the crew
+ * (who's picked, who hasn't), your pick, everyone else's, the tally, one big button. Once an
+ * organizer locks it, it becomes the FanDuel bet card everyone follows until it settles.
+ * Prop Pool logs picks for accountability; nobody's money goes through it.
+ */
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import AddRounded from '@mui/icons-material/AddRounded';
+import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
+import type { Card, Game, Person, Pool } from '../domain/types';
+import { canPublish, legsBy, lockTime, roleOf, slotsLeft, waitingOn } from '../domain/rules';
+import { fmtPrice } from '../domain/odds';
+import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
+import { ActionBar, AppHeader, Note, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
+import { SameGameNote, cardNumbers, hasSameGame } from '../components/bets';
+import { CrewRow, DeadlineRow, PersonBlock, type CrewMember } from '../components/crew';
+import { BetCard } from '../components/betcard';
+import { HeaderRight, TabBottom, type TabChrome } from './shell';
+
+export interface CardScreenProps extends TabChrome {
+  pool: Pool;
+  card: Card;
+  me: string;
+  now: string;
+  games: Game[];
+  personOf: (id: string) => Person;
+  onAdd?: () => void;
+  onRemove?: (legId: string) => void;
+  onPublish?: () => void;
+  onPlace?: () => void;
+  onInvite?: () => void;
+  onRules?: () => void;
+  onNudge?: (personId: string) => void;
+  /** Show the publish sheet open (stories). */
+  publishOpen?: boolean;
+}
+
+const Band = () => <Box sx={{ height: 10, bgcolor: 'background.panel', mt: 1 }} />;
+
+function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <Stack direction="row" sx={{ px: 2, py: 0.5 }}>
+      <Typography sx={{ flex: 1, fontSize: strong ? 18 : 16, fontWeight: strong ? 700 : 400 }}>{label}</Typography>
+      <Typography sx={{ fontSize: strong ? 18 : 16, fontWeight: strong ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+    </Stack>
+  );
+}
+
+export function CardScreen(p: CardScreenProps) {
+  const { pool, card, me, now, games, personOf } = p;
+  const [publishOpen, setPublishOpen] = useState(p.publishOpen ?? false);
+  const [nudged, setNudged] = useState<Set<string>>(new Set());
+  const r = pool.rules;
+  const organizer = roleOf(pool, me) === 'organizer';
+  const open = card.status === 'open';
+  const building = card.status === 'open' || card.status === 'locked';
+  const left = slotsLeft(card, pool, me);
+  const waiting = waitingOn(card, pool).filter((id) => id !== me);
+  const closedIds = new Set(games.flatMap((g) => g.markets.flatMap((m) => m.selections.filter((s) => s.closed).map((s) => s.id))));
+  const publishCheck = canPublish(card, pool, me);
+  const { price } = cardNumbers(card, pool);
+  const lock = lockTime(card, r);
+  const header = <AppHeader title="Today’s card" subtitle={fmtDay(card.date)} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
+  const nudge = (id: string) => { setNudged((x) => new Set(x).add(id)); p.onNudge?.(id); };
+
+  // ---- Published or settled: the FanDuel bet card ------------------------------------------
+  if (!building) {
+    return (
+      <Screen
+        tint
+        top={header}
+        bottom={<TabBottom tab="card" pool={pool} card={card} chrome={p} personOf={personOf} above={card.status === 'published' ? (
+          <ActionBar><Button fullWidth variant="outlined" onClick={p.onPlace} endIcon={<OpenInNewRounded />} sx={{ minHeight: 48 }}>Bet it yourself on FanDuel</Button></ActionBar>
+        ) : undefined} />}
+      >
+        <BetCard card={card} pool={pool} me={me} personOf={personOf} />
+        <Note>
+          {card.status === 'settled' ? 'This card is settled. It counts toward everyone’s record.' : `Locked by ${card.publishedBy === me ? 'you' : personOf(card.publishedBy ?? '').name.split(' ')[0]}${card.publishedAt ? ` at ${fmtTime(card.publishedAt)} ET` : ''}. The picks are logged; marks turn green or red as each game ends. Betting it is up to each of you.`}
+        </Note>
+      </Screen>
+    );
+  }
+
+  // ---- Building: the group order -----------------------------------------------------------
+  const crew: CrewMember[] = pool.members.map((m) => ({ person: personOf(m.personId), isMe: m.personId === me, organizer: m.role === 'organizer', picked: legsBy(card, m.personId).length, allowed: r.legsPerMember }));
+  crew.sort((a, b) => Number(b.isMe) - Number(a.isMe));
+  const others = pool.members.filter((m) => m.personId !== me);
+  const othersIn = others.filter((m) => legsBy(card, m.personId).length > 0).length;
+  const waitingNames = waiting.map((id) => personOf(id).name.split(' ')[0]);
+
+  let action;
+  if (organizer) {
+    action = (
+      <>
+        {open && left > 0
+          ? <Stack direction="row" spacing={1}><Button variant="outlined" onClick={p.onAdd} sx={{ flex: 1, minHeight: 52 }}>Add your pick</Button><Button variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ flex: 1, minHeight: 52, fontSize: 17 }}>Lock card</Button></Stack>
+          : <Button fullWidth variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ minHeight: 52, fontSize: 17 }}>Lock card</Button>}
+        {!publishCheck.ok && <Typography sx={{ fontSize: 13, color: 'text.secondary', textAlign: 'center', pt: 0.75 }}>{publishCheck.reason}</Typography>}
+      </>
+    );
+  } else if (open && left > 0) {
+    action = <Button fullWidth variant="contained" onClick={p.onAdd} sx={{ minHeight: 52, fontSize: 17 }}>Add your pick</Button>;
+  } else {
+    action = <Button fullWidth variant="outlined" disabled sx={{ minHeight: 52 }}>{open ? (waitingNames.length ? `Waiting on ${waitingNames.slice(0, 2).join(' and ')}${waitingNames.length > 2 ? ` +${waitingNames.length - 2}` : ''}` : 'Waiting for an organizer to lock it') : 'Waiting for an organizer to lock it'}</Button>;
+  }
+
+  return (
+    <Screen top={header} bottom={<TabBottom tab="card" pool={pool} card={card} chrome={p} personOf={personOf} above={<ActionBar>{action}</ActionBar>} />}>
+      <Box sx={{ px: 2, pt: 2 }}>
+        <Typography sx={{ fontSize: 15.5 }}>
+          From <Box component="span" sx={{ color: 'primary.dark', fontWeight: 600 }}>FanDuel</Box> · {r.legsPerMember} pick{r.legsPerMember === 1 ? '' : 's'} each · up to {r.maxLegs} legs
+        </Typography>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
+          {r.minPrice !== null || r.maxPrice !== null ? `Each leg ${r.minPrice !== null ? fmtPrice(r.minPrice) : 'any'} to ${r.maxPrice !== null ? fmtPrice(r.maxPrice) : 'any'}` : 'Any price'}{r.oneLegPerGame ? ' · one per game' : ''} · picks are logged to everyone’s record
+        </Typography>
+      </Box>
+      <DeadlineRow
+        text={open
+          ? r.lock.kind === 'manual'
+            ? (organizer ? 'You lock the card when everyone’s in' : 'An organizer locks the card when everyone’s in')
+            : lock ? `Picks close ${fmtTime(lock)} ET · in ${fmtUntil(lock, now)}` : 'Picks close when the first game starts'
+          : `Picks closed${lock ? ` at ${fmtTime(lock)} ET` : ''}`}
+        onEdit={organizer ? p.onRules : undefined}
+      />
+
+      <SectionTitle aside={`${crew.filter((c) => c.picked >= c.allowed).length} of ${crew.length} have picked`}>The crew</SectionTitle>
+      <CrewRow members={crew} onInvite={p.onInvite} />
+      <Band />
+
+      <SectionTitle action={open && left > 0 ? <SmallPill onClick={p.onAdd} icon={<AddRounded sx={{ fontSize: 20 }} />}>Add pick</SmallPill> : undefined}>Your pick{r.legsPerMember > 1 ? 's' : ''}</SectionTitle>
+      <PersonBlock person={personOf(me)} isMe legs={legsBy(card, me)} allowed={r.legsPerMember} closedIds={closedIds} onRemove={open ? p.onRemove : undefined} />
+      <Band />
+
+      <SectionTitle aside={`${othersIn} of ${others.length} have added a pick`}>Others in the group</SectionTitle>
+      {others.map((m) => (
+        <PersonBlock
+          key={m.personId}
+          person={personOf(m.personId)}
+          isMe={false}
+          legs={legsBy(card, m.personId)}
+          allowed={r.legsPerMember}
+          closedIds={closedIds}
+          onRemove={open && organizer ? p.onRemove : undefined}
+          onNudge={open ? () => nudge(m.personId) : undefined}
+          nudged={nudged.has(m.personId)}
+        />
+      ))}
+      <Band />
+
+      <Box sx={{ pt: 1.5 }}>
+        <Row label="Legs" value={`${card.legs.length} of ${r.maxLegs}`} />
+        <Row label="Friends in" value={`${new Set(card.legs.map((l) => l.personId)).size} of ${pool.members.length}`} />
+        <Row label="If every leg hits" value={price !== null ? fmtPrice(price) : '—'} strong />
+      </Box>
+      {hasSameGame(card) && <SameGameNote />}
+      <Note>The price is the legs’ FanDuel prices multiplied, for fun; FanDuel’s own parlay price can differ. Nobody’s money goes through Prop Pool.</Note>
+
+      <Sheet
+        open={publishOpen}
+        onClose={() => setPublishOpen(false)}
+        title="Lock this card?"
+        footer={<Button fullWidth variant="contained" onClick={() => { setPublishOpen(false); p.onPublish?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Lock {pool.name}’s card</Button>}
+      >
+        <Typography sx={{ fontSize: 16, mb: 1.5 }}>
+          {card.legs.length} legs at {price !== null ? fmtPrice(price) : '—'} (prices multiplied). The picks are logged to everyone’s record and can’t change after this. Everyone in {pool.name} gets a notification.
+        </Typography>
+        {waitingNames.length > 0 && (
+          <Typography sx={{ fontSize: 16, mb: 1.5, fontWeight: 600, color: 'pending.main' }}>
+            {waitingNames.join(', ')} {waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} added a pick. It counts as a missed card for them.
+          </Typography>
+        )}
+      </Sheet>
+    </Screen>
+  );
+}

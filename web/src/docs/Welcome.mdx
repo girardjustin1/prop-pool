@@ -1,0 +1,49 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Overview/Welcome" />
+
+# Prop Pool
+
+A shared pick card for friends. Every day each friend adds a pick from **FanDuel’s board** to the group’s card. An **organizer** sets the rules (picks each, legs on a card, sports, markets, prices) and **locks** the card. Every pick is logged and graded, so the group keeps a **track record**: whose picks hit, and who keeps showing up. No money goes through Prop Pool; betting is up to each person.
+
+**Status (Dec 5, 2026):** Storybook + local prototype on **sample data**. Nothing is connected yet: no TheRundown, Clerk, Supabase or Vercel. Every game, price and person here is made up.
+
+## How it’s organised
+
+| Section | What’s in it |
+| --- | --- |
+| **Foundations** | Colors, type and spacing: Courtview’s look (FanDuel’s light style, the iPhone’s system font). The structure started from ROAR’s design system. |
+| **Components** | Chrome (navy header, sport strip, underline tabs, panels, card bar, five tabs, sheet), bet pieces (FanDuel price button with the CLOSED state, leg row, card summary), market pieces (search, game row, market block). |
+| **Screens** | Every screen in every state, in a 402 × 874 phone frame. |
+| **Prototype** | The whole app, clickable, with a control panel (view as anyone, move the clock, jump to any card state). |
+
+## The five tabs
+
+Built to feel like FanDuel (its navy header, tabs, price boxes and My Bets cards), with the group parts borrowed from apps that do “add to a shared order” well: Uber Eats’ group order, Resy’s party, Instacart’s family cart.
+
+- **Board**: FanDuel’s league page for the whole day. Sport tabs with a search icon, featured players, Games / Player props / TDs & goals, the SPREAD · MONEY · TOTAL grid. Tap any price to add it.
+- **Card**: today’s card, built like a group order. The rules line (“1 pick each · up to 6 legs”), who locks it, **the crew** (who’s picked ✓, who hasn’t, + Invite), **your pick**, **others in the group** (with Nudge), the tally, one big button (Add your pick / Lock card). Once locked it turns into the FanDuel bet card.
+- **Bets**: FanDuel’s My Bets for the group — Open and Settled — each card with ✓ / ✗ marks on a rail, who picked each leg, Total wager / Returned. Keeps everyone on track.
+- **Record**: the group’s track record. **Who hits** (hit rate, W-L, streak, last five cards, who sank a card) and **Who shows up** (cards with a pick out of all cards, missed cards). Tap a friend for every pick they’ve made.
+- **Group**: members and roles, the card rules, invite code.
+
+**Search** is FanDuel’s: a near-full sheet, suggestions as you type with the typed part in bold, then results by sport and game.
+
+## FanDuel, honestly
+
+Learned from the Courtview app (another of the owner’s projects):
+
+- TheRundown gives FanDuel **game-page links** and market ids, but **no selection ids**, so there is **no link that fills FanDuel’s betslip**. The optional “Bet it yourself” page opens each game’s FanDuel page; the legs are added there by hand. Some games have no link.
+- The card’s price is labelled **“Prices multiplied”**, never as FanDuel’s price. Same-game legs get a note that FanDuel prices them together.
+- A line FanDuel takes down stays visible with a grey **CLOSED** tag over its struck-through price.
+- FanDuel’s parlay limits (most legs, same-game rules, minimum odds) are **not confirmed** yet.
+
+## Run it
+
+```bash
+cd web
+pnpm install
+pnpm storybook   # http://localhost:6045
+pnpm prototype   # http://localhost:5345
+pnpm test        # odds, rules, search
+```

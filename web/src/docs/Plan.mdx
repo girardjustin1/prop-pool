@@ -1,0 +1,35 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Overview/Plan" />
+
+# Plan
+
+## Phase 1: design (now)
+Storybook and a local prototype on sample data. Review the screens, change what’s wrong, agree the rules model.
+
+## Phase 2: live board (TheRundown v2)
+- One server job pulls each day’s events per sport (`/sports/{id}/events/{date}`) and their markets, keeping **FanDuel (affiliate 23)** prices only.
+- Sports ROAR already used with TheRundown: NFL, NCAAF, NBA, WNBA, MLB, NHL. Others (NCAAB, soccer, UFC) are to be checked against `/sports` before they’re promised.
+- TheRundown carries main lines, player props and alternate lines. It does **not** carry every FanDuel market (specials, same-game-parlay builders, boosts), so search covers what TheRundown has.
+- Normalise team abbreviations (Courtview found GS/NO/SA/UTAH/WSH vs GSW/NOP/SAS/UTA/WAS).
+- The key is shared with other projects on one data-point budget (Pro plan): cache the board, refresh on a schedule, keep the hard cap on. The key stays server-side, never in the browser.
+
+## Phase 3: accounts and data
+- **Clerk**: sign-in (phone or email code, as ROAR does), 21+ check.
+- **Supabase**: pools, members (role organizer / member), cards, legs, placed bets, rules; row-level security so only a pool’s members see it; organizers alone change rules and publish. Clerk as Supabase’s third-party auth, as in ROAR.
+- Realtime: a friend’s leg shows up on everyone’s card as it’s added.
+- Grading: settle legs from TheRundown results after games end.
+
+## Phase 4: hosting
+- **Vercel**: the app, plus Storybook as its own protected site.
+- GitHub: `girardjustin1/prop-pool` (public today: no keys or private data ever committed).
+
+## Decided with the owner (Dec 5, 2026)
+- **No money.** Prop Pool logs picks for accountability; it never places, holds or tracks bets. Anyone who wants to bet the card does it on their own (“Bet it yourself on FanDuel” just opens FanDuel).
+- **The organizer locks the card by hand** (no automatic deadline by default; a set time or “first game” stay as options).
+- **An organizer can lock before everyone has picked**, with a warning; anyone without a pick gets a missed card.
+- **A missed card** = a card locked without your pick.
+- Prototype viewed on the owner’s phone over the home Wi‑Fi (`vite --host`).
+
+## Still open
+- Should the Storybook be public, or protected like ROAR’s?
