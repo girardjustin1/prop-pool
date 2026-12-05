@@ -1,7 +1,7 @@
 /**
- * The local prototype: every screen wired to the in-browser store. On a desktop it sits in a
- * phone frame with a control panel beside it; on a phone it fills the screen (the ⚙ button
- * opens the panel).
+ * The local prototype: every screen wired to the live store. On a desktop it sits in a phone
+ * frame with a control panel beside it; on a phone it fills the screen (the ⚙ button opens
+ * the panel). Links like #/j/SWEAT6?from=alex open the invite page, as a shared link would.
  */
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -17,14 +17,17 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import type { Sport } from '../domain/types';
 import { pickOf, roleOf } from '../domain/rules';
+import { parseLink, type LinkTarget } from '../domain/invite';
 import { GAMES } from '../fixtures/games';
-import { DEFAULT_RULES, PEOPLE, personById } from '../fixtures/pools';
+import { DEFAULT_RULES } from '../fixtures/pools';
 import { PhoneFrame, Sheet, type NavKey } from '../components/chrome';
 import { CardScreen } from '../screens/CardScreen';
 import { AddPickSheet, BoardScreen, GameScreen, SearchSheet, type Picked } from '../screens/BoardScreens';
 import { BetsScreen, MemberScreen, RecordScreen } from '../screens/BetsRecord';
 import { PlaceScreen } from '../screens/PlaceScreen';
-import { InboxScreen, InviteSheet, JoinScreen, MemberSheet, PoolScreen, PoolSwitcherSheet, RulesScreen, WelcomeScreen } from '../screens/PoolScreens';
+import { InboxScreen, JoinScreen, MemberSheet, PoolScreen, PoolSwitcherSheet, RulesScreen } from '../screens/PoolScreens';
+import { CardLandingScreen, CodeScreen, InviteLandingScreen, PhoneScreen, SetupScreen, WelcomeScreen, emptyDraft, type ProfileDraft } from '../screens/AuthScreens';
+import { EditProfileScreen, ProfileScreen, ShareSheet } from '../screens/ProfileScreens';
 import { useProtoStore, type Preset, type ProtoStore } from './store';
 
 type Route =
@@ -34,20 +37,24 @@ type Route =
   | { kind: 'create' }
   | { kind: 'join' }
   | { kind: 'inbox' }
-  | { kind: 'member'; personId: string };
+  | { kind: 'member'; personId: string }
+  | { kind: 'profile'; personId: string }
+  | { kind: 'editProfile' };
+
+type AuthStep = 'welcome' | 'phone' | 'code' | 'setup' | 'join';
 
 const CLOCKS: [string, string][] = [
   ['2026-12-06T15:00:00Z', 'Sun 10:00 AM · picks open'],
-  ['2026-12-06T17:45:00Z', 'Sun 12:45 PM · 10 min to close'],
-  ['2026-12-06T18:30:00Z', 'Sun 1:30 PM · picks closed'],
+  ['2026-12-06T17:45:00Z', 'Sun 12:45 PM'],
+  ['2026-12-06T18:30:00Z', 'Sun 1:30 PM'],
   ['2026-12-07T02:00:00Z', 'Sun 9:00 PM · games on'],
 ];
 const PRESETS: [Preset, string][] = [
-  ['empty', 'Empty card'], ['filling', '3 of 6 in, your pick open'], ['mine', 'Your pick is in'], ['full', 'Full, ready to publish'],
+  ['empty', 'Empty card'], ['filling', '3 of 6 in, your pick open'], ['mine', 'Your pick is in'], ['full', 'Full, ready to lock'],
   ['published', 'Locked'], ['live', 'Live, 3 hit so far'], ['won', 'Settled: hit'], ['lost', 'Settled: missed'],
 ];
 
-function Panel({ store }: { store: ProtoStore }) {
+function Panel({ store, onInviteDemo }: { store: ProtoStore; onInviteDemo: () => void }) {
   const { s, pool, actions, live, devices } = store;
   return (
     <Stack spacing={1.5} sx={{ width: 280, p: 2.5, borderRadius: 4, bgcolor: '#fff', border: 1, borderColor: 'divider' }}>
@@ -59,7 +66,7 @@ function Panel({ store }: { store: ProtoStore }) {
       <Divider />
       <Typography sx={{ fontSize: 13, fontWeight: 700 }}>View as</Typography>
       <Select size="small" value={s.me} onChange={(e) => actions.setMe(e.target.value)}>
-        {PEOPLE.map((p) => (
+        {s.people.map((p) => (
           <MenuItem key={p.id} value={p.id}>{p.name}{roleOf(pool, p.id) === 'organizer' ? ' · organizer' : roleOf(pool, p.id) ? '' : ' · not in group'}</MenuItem>
         ))}
       </Select>
@@ -77,14 +84,15 @@ function Panel({ store }: { store: ProtoStore }) {
         <Button size="small" variant="outlined" onClick={() => actions.reset()}>Reset demo</Button>
         <Button size="small" variant="outlined" onClick={actions.signOut}>Sign out</Button>
       </Stack>
-      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Try live: Mac as Alex (organizer), phone as Dee. Add a pick on the phone, then tap Lock card on the Mac: both update at once.</Typography>
+      <Button size="small" variant="contained" onClick={onInviteDemo}>Open Alex’s invite as a new friend</Button>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Sign in with any number; (617) 555-0101–0107 are the sample friends. Any 6-digit code works.</Typography>
     </Stack>
   );
 }
 
 export function App({ framed: framedProp }: { framed?: boolean }) {
   const store = useProtoStore();
-  const { s, pool, card, actions, live, message } = store;
+  const { s, pool, card, actions, live, message, personOf, account } = store;
   const wide = useMediaQuery('(min-width: 700px)');
   const framed = framedProp ?? wide;
 
@@ -94,79 +102,210 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [switcher, setSwitcher] = useState(false);
-  const [invite, setInvite] = useState(false);
+  const [share, setShare] = useState<'group' | 'card' | null>(null);
   const [member, setMember] = useState<string | null>(null);
   const [panel, setPanel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [sport, setSport] = useState<Sport | 'ALL'>('ALL');
+  // Signing up / in.
+  const [auth, setAuth] = useState<AuthStep>('welcome');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
+  const [setupStep, setSetupStep] = useState(0);
+  // A shared link opened on this device (#/j/CODE?from=handle or #/c/CARD?from=handle).
+  const [link, setLink] = useState<LinkTarget | null>(() => parseLink(window.location.hash));
 
   useEffect(() => setStack([]), [s.poolId]);
-  // A friend's change arriving live (or your own action refused) shows as a toast.
   useEffect(() => { if (message) setToast(message.text); }, [message]);
+  useEffect(() => {
+    const on = () => setLink(parseLink(window.location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
 
   const push = (r: Route) => setStack((x) => [...x, r]);
   const pop = () => setStack((x) => x.slice(0, -1));
   const top = stack.at(-1);
   const unread = s.inbox.filter((i) => i.unread).length;
+  const me = personOf(s.me);
   const ctx = { pool, card, me: s.me, now: s.now };
-  const chrome = { onNav: (k: NavKey) => { setTab(k); setStack([]); }, onSwitchPool: () => setSwitcher(true), onInbox: () => { push({ kind: 'inbox' }); actions.readInbox(); }, unread };
-  const copy = (text: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setToast('Copied');
-  };
+  const chrome = { onNav: (k: NavKey) => { setTab(k); setStack([]); }, onSwitchPool: () => setSwitcher(true), onInbox: () => push({ kind: 'profile', personId: s.me }), unread };
+  const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); setToast('Copied'); };
   const openSearch = (q = '') => { setSearchQuery(q); setSearchOpen(true); };
+  const clearLink = () => { setLink(null); if (window.location.hash) window.history.replaceState(null, '', window.location.pathname); };
   const myPools = s.pools.filter((p) => p.members.some((m) => m.personId === s.me));
+  const settledOf = (poolId: string) => [...(s.cards[poolId]?.status === 'settled' ? [s.cards[poolId]] : []), ...(s.history[poolId] ?? [])];
   const history = s.history[pool.id] ?? [];
-  const settled = [...(card.status === 'settled' ? [card] : []), ...history];
+  const settled = settledOf(pool.id);
+  const taken = s.people.map((p) => p.handle).filter((h) => h !== me.handle);
+  const teams = [...new Set(GAMES.flatMap((g) => [g.away.name, g.home.name]))].sort();
+  const linkPool = link?.kind === 'join' ? s.pools.find((p) => p.code === link.code) ?? null : link?.kind === 'card' ? s.pools.find((p) => s.cards[p.id]?.id === link.cardId) ?? null : null;
+  const linkInviter = link?.from ? s.people.find((p) => p.handle === link.from) : undefined;
+  const startPhone = () => { setPhoneInput(''); setCode(''); setAuth('phone'); };
+  const joinLinkedPool = () => {
+    if (!linkPool) return;
+    actions.joinPool(linkPool.id);
+    setTab('card');
+    setStack([]);
+    setToast(`You’re in ${linkPool.name}`);
+    clearLink();
+  };
+  const textMessage = (body: string) => {
+    if (/iPhone|iPad|Android/i.test(navigator.userAgent)) window.location.href = `sms:&body=${encodeURIComponent(body)}`;
+    else { copy(body); setToast('Message copied (Messages opens on a phone)'); }
+  };
+  const nativeShare = (text: string, url: string) => {
+    if (navigator.share) navigator.share({ text, url }).catch(() => {});
+    else copy(`${text}`);
+  };
 
   let screen: React.ReactNode;
   if (!s.signedIn) {
-    screen = top?.kind === 'join'
-      ? <JoinScreen code={joinCode} onCode={setJoinCode} pool={joinCode.length >= 6 ? s.pools.find((p) => p.code === joinCode) ?? null : undefined} personOf={personById} onBack={pop} onJoin={() => { const p = s.pools.find((x) => x.code === joinCode); if (p) { actions.signIn(); actions.joinPool(p.id); setStack([]); setTab('card'); } }} />
-      : <WelcomeScreen onContinue={actions.signIn} onJoin={() => push({ kind: 'join' })} />;
+    // ---- Signed out: invite page (if a link was opened), welcome, phone, code, profile setup.
+    if (auth === 'phone') {
+      screen = <PhoneScreen value={phoneInput} onChange={setPhoneInput} onBack={() => setAuth('welcome')} context={linkPool ? `Joining ${linkPool.name}` : undefined} onSubmit={(e164) => { setPhone(e164); setCode(''); setAuth('code'); }} />;
+    } else if (auth === 'code') {
+      screen = (
+        <CodeScreen
+          phone={phone}
+          value={code}
+          onChange={setCode}
+          onBack={() => setAuth('phone')}
+          onResend={() => setToast('New code sent (prototype)')}
+          onSubmit={() => {
+            if (actions.signInWithPhone(phone) === 'existing') {
+              setAuth('welcome');
+              setTab('card');
+              if (link?.kind === 'join' && linkPool) joinLinkedPool();
+              setToast('Welcome back');
+            } else {
+              setDraft(emptyDraft());
+              setSetupStep(0);
+              setAuth('setup');
+            }
+          }}
+        />
+      );
+    } else if (auth === 'setup') {
+      screen = (
+        <SetupScreen
+          draft={draft}
+          onChange={setDraft}
+          step={setupStep}
+          onStep={setSetupStep}
+          takenHandles={s.people.map((p) => p.handle)}
+          teams={teams}
+          onBack={() => setAuth('code')}
+          onDone={() => {
+            actions.completeSignUp(phone, draft, linkPool ? linkPool.code : undefined);
+            setAuth('welcome');
+            setTab('card');
+            setStack([]);
+            setToast(linkPool ? `Welcome to ${linkPool.name}, ${draft.name.split(' ')[0]}` : `Welcome, ${draft.name.split(' ')[0]}`);
+            clearLink();
+          }}
+        />
+      );
+    } else if (auth === 'join') {
+      const found = joinCode.length >= 6 ? s.pools.find((p) => p.code === joinCode) ?? null : undefined;
+      screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personOf} onBack={() => setAuth('welcome')} onJoin={() => { if (found) { setLink({ kind: 'join', code: found.code }); startPhone(); } }} />;
+    } else if (link?.kind === 'card' && linkPool) {
+      screen = <CardLandingScreen card={s.cards[linkPool.id]} pool={linkPool} personOf={personOf} inviter={linkInviter} onJoin={() => { setLink({ kind: 'join', code: linkPool.code, from: link.from }); startPhone(); }} />;
+    } else if (link) {
+      screen = <InviteLandingScreen pool={linkPool} inviter={linkInviter} card={linkPool ? s.cards[linkPool.id] : undefined} personOf={personOf} onJoin={startPhone} onLogIn={startPhone} onBack={clearLink} />;
+    } else {
+      screen = <WelcomeScreen onContinue={startPhone} onJoin={() => { setJoinCode(''); setAuth('join'); }} />;
+    }
+  } else if (link && linkPool) {
+    // ---- Signed in and opened a friend's link: one tap to join (or open) the group.
+    const already = linkPool.members.some((m) => m.personId === s.me);
+    screen = <InviteLandingScreen pool={linkPool} inviter={linkInviter} card={s.cards[linkPool.id]} personOf={personOf} signedIn alreadyMember={already} onJoin={() => { if (already) { actions.switchPool(linkPool.id); setTab('card'); clearLink(); } else joinLinkedPool(); }} onBack={clearLink} />;
   } else if (top?.kind === 'game') {
     const g = GAMES.find((x) => x.id === top.gameId)!;
-    screen = <GameScreen {...ctx} {...chrome} personOf={personById} game={g} onBack={pop} onPick={setPicked} />;
+    screen = <GameScreen {...ctx} {...chrome} personOf={personOf} game={g} onBack={pop} onPick={setPicked} />;
   } else if (top?.kind === 'place') {
-    screen = <PlaceScreen card={card} pool={pool} me={s.me} games={GAMES} personOf={personById} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => setToast(`Sample link. Live, this opens FanDuel: ${url.split('/').pop()}`)} />;
+    screen = <PlaceScreen card={card} pool={pool} me={s.me} games={GAMES} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => setToast(`Sample link. Live, this opens FanDuel: ${url.split('/').pop()}`)} />;
   } else if (top?.kind === 'rules') {
     screen = <RulesScreen rules={pool.rules} poolName={pool.name} onBack={pop} onSave={(r) => { actions.saveRules(r); pop(); setToast('Rules saved'); }} />;
   } else if (top?.kind === 'create') {
     screen = <RulesScreen creating rules={DEFAULT_RULES} onBack={pop} onSave={(r, name) => { actions.createPool(name, r); setTab('group'); setToast(`${name} created`); }} />;
   } else if (top?.kind === 'join') {
     const found = joinCode.length >= 6 ? s.pools.find((p) => p.code === joinCode) ?? null : undefined;
-    screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personById} onBack={pop} onJoin={() => { if (found) { actions.joinPool(found.id); setTab('card'); setToast(`You joined ${found.name}`); } }} />;
+    screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personOf} onBack={pop} onJoin={() => { if (found) { actions.joinPool(found.id); setTab('card'); setToast(`You joined ${found.name}`); } }} />;
   } else if (top?.kind === 'inbox') {
-    screen = <InboxScreen items={s.inbox} personOf={personById} onBack={pop} />;
+    screen = <InboxScreen items={s.inbox} personOf={personOf} onBack={pop} />;
   } else if (top?.kind === 'member') {
-    screen = <MemberScreen pool={pool} cards={settled} personId={top.personId} me={s.me} personOf={personById} onBack={pop} />;
+    screen = <MemberScreen pool={pool} cards={settled} personId={top.personId} me={s.me} personOf={personOf} onBack={pop} />;
+  } else if (top?.kind === 'profile') {
+    const person = personOf(top.personId);
+    const isMe = top.personId === s.me;
+    const shared = s.pools.filter((p) => p.members.some((m) => m.personId === top.personId) && (isMe || p.members.some((m) => m.personId === s.me)));
+    screen = (
+      <ProfileScreen
+        person={person}
+        isMe={isMe}
+        account={isMe ? account : undefined}
+        pools={shared}
+        cards={Object.fromEntries(shared.map((p) => [p.id, settledOf(p.id)]))}
+        unread={unread}
+        onBack={pop}
+        onInbox={() => { push({ kind: 'inbox' }); actions.readInbox(); }}
+        onEdit={() => push({ kind: 'editProfile' })}
+        onShare={() => setShare('group')}
+        onOpenGroup={(id) => { actions.switchPool(id); setTab('card'); setStack([]); }}
+        onNotify={actions.setNotify}
+        onSignOut={() => { actions.signOut(); setAuth('welcome'); setStack([]); }}
+        onDelete={() => { actions.deleteAccount(); setAuth('welcome'); setStack([]); setToast('Account deleted'); }}
+      />
+    );
+  } else if (top?.kind === 'editProfile') {
+    screen = (
+      <EditProfileScreen
+        draft={{ ...emptyDraft(), name: me.name, handle: me.handle, color: me.color, bio: me.bio ?? '', favoriteSports: me.favoriteSports ?? [], favoriteTeams: me.favoriteTeams ?? [] }}
+        takenHandles={taken}
+        onBack={pop}
+        onSave={(d) => { actions.updateProfile(d); pop(); setToast('Profile saved'); }}
+      />
+    );
   } else if (tab === 'board') {
-    screen = <BoardScreen {...ctx} {...chrome} games={GAMES} personOf={personById} sport={sport} onSport={setSport} onOpenGame={(g) => push({ kind: 'game', gameId: g.id })} onPick={setPicked} onSearch={openSearch} />;
+    screen = <BoardScreen {...ctx} {...chrome} games={GAMES} personOf={personOf} sport={sport} onSport={setSport} onOpenGame={(g) => push({ kind: 'game', gameId: g.id })} onPick={setPicked} onSearch={openSearch} />;
   } else if (tab === 'bets') {
-    screen = <BetsScreen {...chrome} pool={pool} today={card} history={history} me={s.me} personOf={personById} />;
+    screen = <BetsScreen {...chrome} pool={pool} today={card} history={history} me={s.me} personOf={personOf} />;
   } else if (tab === 'record') {
-    screen = <RecordScreen {...chrome} pool={pool} cards={settled} today={card} me={s.me} personOf={personById} onPerson={(id) => push({ kind: 'member', personId: id })} />;
+    screen = <RecordScreen {...chrome} pool={pool} cards={settled} today={card} me={s.me} personOf={personOf} onPerson={(id) => push({ kind: 'member', personId: id })} />;
   } else if (tab === 'group') {
-    screen = <PoolScreen {...chrome} pool={pool} today={card} me={s.me} personOf={personById} onRules={() => push({ kind: 'rules' })} onInvite={() => setInvite(true)} onMember={setMember} />;
+    screen = <PoolScreen {...chrome} pool={pool} today={card} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} />;
   } else {
     screen = (
       <CardScreen
         {...chrome}
         {...ctx}
         games={GAMES}
-        personOf={personById}
+        personOf={personOf}
         live={live}
         onAdd={() => openSearch()}
         onRemove={actions.removeLeg}
         onPublish={() => { actions.publish(); setToast('Card locked. Picks are logged.'); }}
         onPlace={() => push({ kind: 'place' })}
-        onInvite={() => setInvite(true)}
+        onInvite={() => setShare('group')}
+        onShare={() => setShare('card')}
+        onPerson={(id) => push({ kind: 'profile', personId: id })}
         onRules={() => push({ kind: 'rules' })}
-        onNudge={(id) => setToast(`Nudged ${personById(id).name.split(' ')[0]}`)}
+        onNudge={(id) => setToast(`Nudged ${personOf(id).name.split(' ')[0]}`)}
       />
     );
   }
+
+  const inviteDemo = () => {
+    actions.signOut();
+    setAuth('welcome');
+    setStack([]);
+    window.location.hash = '#/j/SWEAT6?from=alex';
+    setPanel(false);
+  };
 
   const overlays = (
     <>
@@ -195,22 +334,33 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
         onCreate={() => { setSwitcher(false); push({ kind: 'create' }); }}
         onJoin={() => { setSwitcher(false); setJoinCode(''); push({ kind: 'join' }); }}
       />
-      <InviteSheet pool={pool} open={invite} onClose={() => setInvite(false)} onCopy={(t) => { copy(t); setInvite(false); }} />
+      {s.signedIn && (
+        <ShareSheet
+          open={!!share}
+          pool={pool}
+          me={me}
+          card={share === 'card' ? card : undefined}
+          onClose={() => setShare(null)}
+          onText={(body) => { textMessage(body); setShare(null); }}
+          onShare={(text, url) => { nativeShare(text, url); setShare(null); }}
+          onCopy={(url) => { copy(url); setShare(null); }}
+        />
+      )}
       <MemberSheet
-        person={member ? personById(member) : null}
+        person={member ? personOf(member) : null}
         role={pool.members.find((m) => m.personId === member)?.role ?? 'member'}
         onClose={() => setMember(null)}
         onRole={(r) => { if (member) actions.setRole(member, r); setMember(null); }}
         onRemove={() => { if (member) actions.removeMember(member); setMember(null); }}
       />
-      {!framed && <Sheet open={panel} onClose={() => setPanel(false)} title="Prototype controls"><Panel store={store} /></Sheet>}
-      <Snackbar open={!!toast} autoHideDuration={2200} onClose={() => setToast(null)} message={toast} anchorOrigin={{ vertical: 'top', horizontal: 'center' }} sx={{ position: 'absolute' }} />
+      {!framed && <Sheet open={panel} onClose={() => setPanel(false)} title="Prototype controls"><Panel store={store} onInviteDemo={inviteDemo} /></Sheet>}
+      <Snackbar open={!!toast} autoHideDuration={2400} onClose={() => setToast(null)} message={toast} anchorOrigin={{ vertical: 'top', horizontal: 'center' }} sx={{ position: 'absolute' }} />
     </>
   );
 
   if (framed) {
     return (
-      <PhoneFrame aside={<Panel store={store} />}>
+      <PhoneFrame aside={<Panel store={store} onInviteDemo={inviteDemo} />}>
         {screen}
         {overlays}
       </PhoneFrame>

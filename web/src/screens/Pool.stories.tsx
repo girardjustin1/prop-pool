@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { InviteSheet, PoolScreen, PoolSwitcherSheet } from './PoolScreens';
+import { PoolScreen, PoolSwitcherSheet } from './PoolScreens';
+import { ShareSheet } from './ProfileScreens';
+import { personById as who } from '../fixtures/pools';
 import { CARDS, ME, POOLS, personById } from '../fixtures/pools';
 import { pool, phone } from './storyKit';
 
@@ -10,5 +12,5 @@ type S = StoryObj;
 
 export const PoolOrganizer: S = { name: 'As an organizer', render: () => <PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} onNav={fn()} onRules={fn()} onInvite={fn()} onMember={fn()} /> };
 export const PoolMember: S = { name: 'As a member', render: () => <PoolScreen pool={POOLS[1]} today={CARDS.empty} me={ME} personOf={personById} onNav={fn()} onInvite={fn()} /> };
-export const Invite: S = { name: 'Invite', render: () => <><PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} /><InviteSheet pool={pool} open onClose={fn()} onCopy={fn()} /></> };
+export const Invite: S = { name: 'Invite', render: () => <><PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} /><ShareSheet pool={pool} me={who('alex')} open onClose={fn()} onCopy={fn()} onText={fn()} onShare={fn()} /></> };
 export const Switcher: S = { name: 'Switch pools', render: () => <><PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} /><PoolSwitcherSheet open pools={POOLS.slice(0, 2)} current={pool.id} me={ME} onPick={fn()} onCreate={fn()} onJoin={fn()} onClose={fn()} /></> };

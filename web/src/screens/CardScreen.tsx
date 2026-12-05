@@ -12,6 +12,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import AddRounded from '@mui/icons-material/AddRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
+import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import type { Card, Game, Person, Pool } from '../domain/types';
 import { canPublish, legsBy, lockTime, roleOf, slotsLeft, waitingOn } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
@@ -36,6 +37,10 @@ export interface CardScreenProps extends TabChrome {
   onInvite?: () => void;
   onRules?: () => void;
   onNudge?: (personId: string) => void;
+  /** Share today's card (works for friends without the app). */
+  onShare?: () => void;
+  /** Open a friend's profile from the crew row. */
+  onPerson?: (personId: string) => void;
   /** Show the publish sheet open (stories). */
   publishOpen?: boolean;
   /** Live sync status: picks and the lock show up on every phone at once. */
@@ -81,6 +86,7 @@ export function CardScreen(p: CardScreenProps) {
         ) : undefined} />}
       >
         <BetCard card={card} pool={pool} me={me} personOf={personOf} />
+        {p.onShare && <Box sx={{ px: 2, pt: 1.5 }}><SmallPill onClick={p.onShare} icon={<IosShareRounded sx={{ fontSize: 18 }} />}>Share card</SmallPill></Box>}
         <Note>
           {card.status === 'settled' ? 'This card is settled. It counts toward everyone’s record.' : `Locked by ${card.publishedBy === me ? 'you' : personOf(card.publishedBy ?? '').name.split(' ')[0]}${card.publishedAt ? ` at ${fmtTime(card.publishedAt)} ET` : ''}. The picks are logged; marks turn green or red as each game ends. Betting it is up to each of you.`}
         </Note>
@@ -130,8 +136,8 @@ export function CardScreen(p: CardScreenProps) {
         onEdit={organizer ? p.onRules : undefined}
       />
 
-      <SectionTitle aside={`${crew.filter((c) => c.picked >= c.allowed).length} of ${crew.length} have picked`}>The crew</SectionTitle>
-      <CrewRow members={crew} onInvite={p.onInvite} />
+      <SectionTitle aside={`${crew.filter((c) => c.picked >= c.allowed).length} of ${crew.length} have picked`} action={p.onShare ? <SmallPill onClick={p.onShare} icon={<IosShareRounded sx={{ fontSize: 18 }} />}>Share card</SmallPill> : undefined}>The crew</SectionTitle>
+      <CrewRow members={crew} onInvite={p.onInvite} onPerson={p.onPerson} />
       <Band />
 
       <SectionTitle action={open && left > 0 ? <SmallPill onClick={p.onAdd} icon={<AddRounded sx={{ fontSize: 20 }} />}>Add pick</SmallPill> : undefined}>Your pick{r.legsPerMember > 1 ? 's' : ''}</SectionTitle>

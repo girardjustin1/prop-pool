@@ -1,8 +1,8 @@
 /**
  * Finding a pick, the FanDuel way. Board (tab 1) is FanDuel's league page for the whole day:
  * sport tabs with a search icon, featured players, Games / Player props chips, the SPREAD ·
- * MONEY · TOTAL grid. Search is FanDuel's full-height sheet: suggestions as you type, then
- * results by sport and game. A game opens its markets. Tapping a price opens the Add-a-pick
+ * MONEY · TOTAL grid. Search is FanDuel's full-height sheet: grouped suggestions as you type,
+ * then a player's prop page, a team's lines, or results by sport and game. A game opens its markets. Tapping a price opens the Add-a-pick
  * sheet, which says whether the group's rules allow it and what the card becomes.
  */
 import { useMemo, useState } from 'react';
@@ -16,14 +16,15 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import type { Card, Game, Market, Person, Pool, Selection, Sport } from '../domain/types';
-import { search, type Hit } from '../domain/search';
+import { indexOf, parseQuery, runSearch, suggest, type Hit } from '../domain/search';
 import { canAdd, pickOf, slotsLeft, type Check } from '../domain/rules';
 import { fmtPrice, parlayAmerican } from '../domain/odds';
 import { fmtKickoff, fmtTime } from '../domain/format';
 import { AppHeader, Caps, Note, Pills, Screen, SectionTitle, Sheet, UnderlineTabs } from '../components/chrome';
 import { PersonAvatar, PriceButton, sportShort } from '../components/bets';
 import { ColumnHeads, FeaturedPlayers, GameLines, PropLines, featuredPlayers } from '../components/board';
-import { MarketBlock, TeamMark } from '../components/markets';
+import { MarketBlock } from '../components/markets';
+import { GroupedResults, PlayerResults, SuggestionList, TeamResults } from '../components/searchResults';
 import { Logo } from '../components/Logo';
 import { HeaderRight, TabBottom, type TabChrome } from './shell';
 
@@ -44,7 +45,6 @@ export interface CardContext {
 export const checkFor = (c: CardContext, x: Picked): Check => canAdd(c.card, c.pool, c.me, pickOf(x.game, x.market, x.selection), c.now, !!x.selection.closed);
 
 const SPORT_ORDER: Sport[] = ['NFL', 'NBA', 'NHL', 'NCAAB', 'NCAAF', 'MLB', 'EPL'];
-const SPORT_FAMILY: Record<Sport, string> = { NFL: 'Football', NCAAF: 'Football', NBA: 'Basketball', NCAAB: 'Basketball', NHL: 'Hockey', MLB: 'Baseball', EPL: 'Soccer' };
 
 /** One line on what your pick has to fit. */
 export function rulesLine(c: CardContext): string {
@@ -84,7 +84,7 @@ export function BoardScreen(p: BoardScreenProps) {
   const blocked = (game: Game, market: Market, selection: Selection) => !checkFor(p, { game, market, selection }).ok;
   const pick = (game: Game, market: Market, selection: Selection) => p.onPick?.({ game, market, selection });
   const props = upcoming.flatMap((g) => g.markets.filter((m) => m.type === 'player_prop' && m.selections.length === 2).map((m) => ({ g, m })));
-  const scorers = upcoming.flatMap((g) => g.markets.filter((m) => m.type === 'player_prop' && m.selections.length !== 2).map((m) => ({ g, m })));
+  const scorers = upcoming.flatMap((g) => g.markets.filter((m) => m.type === 'player_prop' && m.selections.length !== 2 && !m.alt).map((m) => ({ g, m })));
   return (
     <Screen
       top={<AppHeader title="Today’s board" right={<HeaderRight pool={p.pool} me={p.personOf(p.me)} chrome={p} />} below={
@@ -125,30 +125,8 @@ export function BoardScreen(p: BoardScreenProps) {
 
 // ---- Search sheet --------------------------------------------------------------------------
 
-/** Names people type: players, teams, markets. */
-function suggestionsFor(games: Game[], q: string, max = 8): string[] {
-  const query = q.trim().toLowerCase();
-  if (!query) return [];
-  const names = new Set<string>();
-  for (const g of games) {
-    for (const m of g.markets) {
-      if (m.player) names.add(m.player);
-      for (const s of m.selections) if (s.player) names.add(s.player);
-    }
-    names.add(`${g.away.abbr} ${g.away.name}`);
-    names.add(`${g.home.abbr} ${g.home.name}`);
-  }
-  for (const g of games) for (const m of g.markets) names.add(m.name);
-  const starts = (n: string) => n.toLowerCase().split(/\s+/).some((w) => w.startsWith(query)) || n.toLowerCase().startsWith(query);
-  return [...names].filter(starts).sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b)).slice(0, max);
-}
-
-/** The suggestion with the typed part in bold, as FanDuel shows it. */
-function Highlight({ text, query }: { text: string; query: string }) {
-  const i = text.toLowerCase().indexOf(query.toLowerCase());
-  if (i < 0 || !query) return <>{text}</>;
-  return <>{text.slice(0, i)}<b>{text.slice(i, i + query.length)}</b>{text.slice(i + query.length)}</>;
-}
+const RECENT_KEY = 'prop-pool-recent-searches';
+const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { return []; } };
 
 export interface SearchSheetProps extends CardContext {
   open: boolean;
@@ -160,23 +138,42 @@ export interface SearchSheetProps extends CardContext {
   onPick?: (x: Picked) => void;
 }
 
-/** FanDuel's search: a near-full sheet, "Search" and a blue Close, a round search field. */
+/**
+ * FanDuel's search: a near-full sheet, "Search" and a blue Close, a round field. As you type:
+ * grouped suggestions (players, teams, markets; Recent and Popular when empty). On search:
+ * one player → their prop page (lines, alt ladders, anytime); a team → its game lines; else
+ * results by sport and game. The query is parsed (searchIndex.ts), so "luka 30+ pts",
+ * "jokick", "chiefs ml" and "wemby boards" land where you'd expect, best match highlighted.
+ */
 export function SearchSheet(p: SearchSheetProps) {
   const [q, setQ] = useState(p.query ?? '');
   const [committed, setCommitted] = useState(p.committed ?? !!p.query);
-  const [family, setFamily] = useState<string>('');
-  const suggestions = useMemo(() => suggestionsFor(p.games, q), [p.games, q]);
-  const hits = committed ? search(p.games, q, 'ALL', 120) : [];
-  const families = [...new Set(hits.map((h) => SPORT_FAMILY[h.game.sport]))];
-  const fam = families.includes(family) ? family : families[0] ?? '';
-  const shown = hits.filter((h) => SPORT_FAMILY[h.game.sport] === fam);
-  // Group: game → market → hits.
-  const byGame = new Map<string, { game: Game; markets: Map<string, Hit[]> }>();
-  for (const h of shown) {
-    const g = byGame.get(h.game.id) ?? { game: h.game, markets: new Map() };
-    g.markets.set(h.market.name, [...(g.markets.get(h.market.name) ?? []), h]);
-    byGame.set(h.game.id, g);
-  }
+  const [recent, setRecent] = useState<string[]>(readRecent);
+  const groups = useMemo(() => suggest(p.games, q), [p.games, q]);
+  const parsed = useMemo(() => parseQuery(p.games, q), [p.games, q]);
+  const hits = useMemo(() => (committed ? runSearch(p.games, parsed, 'ALL', 150) : []), [committed, p.games, parsed]);
+  const isBlocked = (h: Hit) => !checkFor(p, h).ok;
+  const onPick = (h: Hit) => p.onPick?.(h);
+  const intent = parsed.milestone !== undefined || parsed.side !== undefined || parsed.line !== undefined || parsed.stat !== undefined;
+  const focusId = committed && intent ? hits[0]?.selection.id : undefined;
+  const choose = (text: string) => {
+    const t = text.trim();
+    if (!t) return;
+    setQ(t);
+    setCommitted(true);
+    const next = [t, ...recent.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, 6);
+    setRecent(next);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
+  const removeRecent = (r: string) => {
+    const next = recent.filter((x) => x !== r);
+    setRecent(next);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
+  const onePlayer = parsed.players.length === 1 ? parsed.players[0].name : null;
+  const teamGames = !parsed.players.length
+    ? [...new Set(parsed.teams.flatMap((t) => Object.keys(indexOf(p.games).teams.find((e) => e.key === t.key)?.sides ?? {})))]
+    : [];
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Search" full>
       <Stack direction="row" spacing={1.25} sx={{ px: 2, pb: 1.5, alignItems: 'center', borderBottom: committed ? 1 : 0, borderColor: 'divider' }}>
@@ -187,54 +184,28 @@ export function SearchSheet(p: SearchSheetProps) {
             autoFocus
             value={q}
             onChange={(e) => { setQ(e.target.value); setCommitted(false); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) setCommitted(true); }}
-            placeholder="Players, teams, markets"
-            inputProps={{ 'aria-label': 'Search players, teams, markets', enterKeyHint: 'search' }}
+            onKeyDown={(e) => { if (e.key === 'Enter') choose(q); }}
+            placeholder="Players, teams, props"
+            inputProps={{ 'aria-label': 'Search players, teams, markets', enterKeyHint: 'search', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false }}
             sx={{ flex: 1, fontSize: 17 }}
           />
           {q && <ButtonBase aria-label="Clear search" onClick={() => { setQ(''); setCommitted(false); }} sx={{ width: 40, height: 40, borderRadius: '50%', mr: -1 }}><CancelOutlined /></ButtonBase>}
         </Stack>
       </Stack>
-      {!committed && suggestions.map((s) => (
-        <ButtonBase key={s} onClick={() => { setQ(s); setCommitted(true); }} sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', gap: 2, px: 3, minHeight: 56, textAlign: 'left' }}>
-          <SearchRounded sx={{ color: 'text.secondary' }} />
-          <Typography sx={{ fontSize: 17 }}><Highlight text={s} query={q.trim()} /></Typography>
-        </ButtonBase>
-      ))}
-      {!committed && q.trim() && !suggestions.length && <Note>No players, teams or markets start with “{q}”. Press search to look everywhere.</Note>}
+      {!committed && (
+        <SuggestionList games={p.games} query={q} groups={groups} recent={recent} popular={featuredPlayers(p.games, 5)} onChoose={choose} onRemoveRecent={removeRecent} />
+      )}
       {committed && (
         <>
-          {families.length > 0 && <UnderlineTabs label="Sport" value={fam} onChange={setFamily} options={families.map((f) => ({ key: f, label: f }))} />}
-          {!hits.length && <Note>No bets match “{q}” on today’s board.</Note>}
-          {[...byGame.values()].map(({ game, markets }) => (
-            <Box key={game.id}>
-              <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-                <Typography sx={{ fontSize: 18, fontWeight: 700, color: 'primary.dark' }}>{sportShort(game.sport)}</Typography>
-              </Box>
-              <Box sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-                <Typography sx={{ fontSize: 19, fontWeight: 700 }}>{game.away.name} @ {game.home.name}</Typography>
-              </Box>
-              {[...markets.entries()].map(([name, list]) => (
-                <Box key={name}>
-                  <Box sx={{ px: 2, py: 1.5, bgcolor: 'background.subtle', borderBottom: 1, borderColor: 'divider' }}>
-                    <Typography sx={{ fontSize: 16, fontWeight: 700 }}>{name}</Typography>
-                  </Box>
-                  {list.map((h) => (
-                    <Box key={h.selection.id} sx={{ px: 2, pt: 1.5, pb: 1.25, borderBottom: 1, borderColor: 'divider' }}>
-                      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                        {h.selection.player
-                          ? <PersonAvatar person={{ id: h.selection.id, name: h.selection.player, handle: '', color: '' }} sport={game.sport} size={44} />
-                          : <TeamMark team={h.selection.id.endsWith('-a') || h.selection.id.endsWith('-o') ? game.away : game.home} size={40} />}
-                        <Typography sx={{ flex: 1, fontSize: 17 }}>{h.selection.label}</Typography>
-                        <PriceButton price={h.selection.price} closed={h.selection.closed} blocked={!checkFor(p, h).ok} onClick={() => p.onPick?.(h)} minWidth={84} />
-                      </Stack>
-                      <Caps sx={{ display: 'block', mt: 1.25 }}>{fmtKickoff(game.startsAt)} ET</Caps>
-                    </Box>
-                  ))}
-                </Box>
-              ))}
-            </Box>
-          ))}
+          {parsed.corrected.length > 0 && <Note>Showing results for <b>{parsed.corrected.join(', ')}</b></Note>}
+          {onePlayer ? (
+            <PlayerResults name={onePlayer} games={p.games} parsed={parsed} focusId={focusId} isBlocked={isBlocked} onPick={onPick} />
+          ) : teamGames.length ? (
+            <TeamResults gameIds={teamGames} games={p.games} hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} />
+          ) : (
+            <GroupedResults hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} emptyText={`No bets match “${q}” on today’s board. Try a player (“luka 30+ pts”), a team (“chiefs ml”) or a market (“anytime td”).`} />
+          )}
+          <Note>Sample prices until TheRundown is connected.</Note>
         </>
       )}
     </Sheet>

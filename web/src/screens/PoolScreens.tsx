@@ -13,7 +13,6 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import AddRounded from '@mui/icons-material/AddRounded';
 import RemoveRounded from '@mui/icons-material/RemoveRounded';
-import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import StarRounded from '@mui/icons-material/StarRounded';
@@ -25,7 +24,7 @@ import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet } from '
 import { HeaderRight, TabBottom, type TabChrome } from './shell';
 import type { Card } from '../domain/types';
 import { AvatarStack, PersonAvatar } from '../components/bets';
-import { Logo, Wordmark } from '../components/Logo';
+import { Logo } from '../components/Logo';
 
 // ---- Pool tab ------------------------------------------------------------------------------
 
@@ -123,21 +122,6 @@ export function MemberSheet({ person, role, onClose, onRole, onRemove }: { perso
         <Typography variant="caption" color="text.secondary">Organizers set the card rules, close picks and publish the card.</Typography>
         <Button color="loss" onClick={onRemove}>Remove from pool</Button>
       </Stack>
-    </Sheet>
-  );
-}
-
-/** Invite: the code and a link to share. */
-export function InviteSheet({ pool, open, onClose, onCopy }: { pool: Pool; open: boolean; onClose?: () => void; onCopy?: (text: string) => void }) {
-  const link = `https://proppool.app/join/${pool.code}`;
-  return (
-    <Sheet open={open} onClose={onClose} title={`Invite to ${pool.name}`}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Friends open the link or type the code after they sign up.</Typography>
-      <Box sx={{ textAlign: 'center', py: 2, borderRadius: 4, border: 1, borderColor: 'divider', bgcolor: 'background.subtle', mb: 1.5 }}>
-        <Typography variant="caption" color="text.secondary">Pool code</Typography>
-        <Typography sx={{ fontFamily: 'inherit', fontSize: 34, fontWeight: 800, letterSpacing: '0.12em' }}>{pool.code}</Typography>
-      </Box>
-      <Button fullWidth variant="contained" startIcon={<ContentCopyRounded />} onClick={() => onCopy?.(link)}>Copy invite link</Button>
     </Sheet>
   );
 }
@@ -332,23 +316,5 @@ export function InboxScreen({ items, personOf, onBack }: { items: InboxItem[]; p
         </Stack>
       ))}
     </Screen>
-  );
-}
-
-/** First screen, on navy like Courtview's header. Sign-in is a stand-in until Clerk is hooked up. */
-export function WelcomeScreen({ onContinue, onJoin }: { onContinue?: () => void; onJoin?: () => void }) {
-  return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: 'navy.main', color: '#fff', px: 3, pt: 8, pb: 4 }}>
-      <Box sx={{ flex: 1 }}>
-        <Wordmark size={44} light />
-        <Typography sx={{ mt: 5, fontSize: 34, fontWeight: 700, lineHeight: 1.1, color: '#fff' }}>One card.<br />Everyone’s leg.</Typography>
-        <Typography sx={{ mt: 1.5, fontSize: 17, color: 'rgba(255,255,255,0.8)' }}>Each friend adds a pick from FanDuel’s board. The organizer locks the card, and everyone’s picks are logged and graded.</Typography>
-      </Box>
-      <Stack spacing={1}>
-        <Button fullWidth variant="contained" onClick={onContinue} sx={{ minHeight: 50 }}>Continue with phone or email</Button>
-        <Button fullWidth variant="outlined" onClick={onJoin} sx={{ minHeight: 50 }}>I have a pool code</Button>
-        <Typography sx={{ textAlign: 'center', pt: 1, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' }}>Prototype: sign-in is not connected yet. 21+ only. Prop Pool doesn’t take bets or hold money; it logs picks.</Typography>
-      </Stack>
-    </Box>
   );
 }

@@ -105,7 +105,8 @@ export interface RecordScreenProps extends TabChrome {
 export function RecordScreen(p: RecordScreenProps) {
   const [tab, setTab] = useState<'picks' | 'showing'>(p.tab ?? 'picks');
   const members = p.pool.members.map((m) => m.personId);
-  const rows = groupRecord(p.cards, members);
+  const since = Object.fromEntries(p.pool.members.map((m) => [m.personId, m.joinedAt]));
+  const rows = groupRecord(p.cards, members, 5, since);
   const totals = groupTotals(p.cards);
   const showing = [...rows].sort((a, b) => b.cardsIn - a.cardsIn || a.missed - b.missed);
   const legHit = totals.legsWon + totals.legsLost ? totals.legsWon / (totals.legsWon + totals.legsLost) : null;
@@ -184,7 +185,7 @@ export interface MemberScreenProps {
 
 /** A friend's page: their numbers, then every pick they added, newest first, with marks. */
 export function MemberScreen(p: MemberScreenProps) {
-  const r = groupRecord(p.cards, [p.personId])[0];
+  const r = groupRecord(p.cards, [p.personId], 5, { [p.personId]: p.pool.members.find((m) => m.personId === p.personId)?.joinedAt })[0];
   const person = p.personOf(p.personId);
   const cards = [...p.cards].sort((a, b) => b.date.localeCompare(a.date));
   return (

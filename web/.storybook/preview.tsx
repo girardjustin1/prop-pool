@@ -14,7 +14,7 @@ const preview: Preview = {
           'Overview', ['Welcome', 'Plan'],
           'Foundations', ['Colors', 'Typography', 'Spacing & touch'],
           'Components', ['Chrome', 'Bets', 'Markets'],
-          'Screens', ['Welcome & join', 'Card', 'Find a pick', 'Bets & record', 'Bet it yourself', 'Pool', 'Organizer', 'Inbox'],
+          'Screens', ['Sign up & invites', 'Profile & share', 'Card', 'Find a pick', 'Bets & record', 'Bet it yourself', 'Pool', 'Organizer', 'Inbox'],
           'Prototype',
         ],
       },

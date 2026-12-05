@@ -2,7 +2,7 @@
  * SAMPLE people, pools and cards. Everyone here is made up. Cards are built from the
  * sample board (fixtures/games.ts), so every leg carries a real selection id.
  */
-import type { Card, Leg, LegResult, Person, Pool, Rules } from '../domain/types';
+import type { Account, Card, Leg, LegResult, Person, Pool, Rules } from '../domain/types';
 import { ALL_MARKETS, ALL_SPORTS, pickOf } from '../domain/rules';
 import { findSelection } from './games';
 
@@ -13,13 +13,25 @@ export const TODAY = '2026-12-06';
 export const ME = 'alex';
 
 export const PEOPLE: Person[] = [
-  { id: 'alex', name: 'Alex Rivera', handle: 'alex', color: '#2F4BFF' },
-  { id: 'marcus', name: 'Marcus Bell', handle: 'mbell', color: '#0E9F6E' },
-  { id: 'dee', name: 'Dee Okafor', handle: 'deeo', color: '#E0364F' },
-  { id: 'tony', name: 'Tony Russo', handle: 'tonyr', color: '#B7791F' },
-  { id: 'priya', name: 'Priya Shah', handle: 'priya', color: '#7C3AED' },
-  { id: 'sam', name: 'Sam Cole', handle: 'samc', color: '#0891B2' },
-  { id: 'jordan', name: 'Jordan Kim', handle: 'jkim', color: '#DB2777' },
+  { id: 'alex', name: 'Alex Rivera', handle: 'alex', color: '#2F4BFF', bio: 'Unders guy in an overs world.', favoriteSports: ['NFL', 'NBA', 'NHL'], favoriteTeams: ['Oilers', 'Eagles'], joinedAt: '2026-10-28' },
+  { id: 'marcus', name: 'Marcus Bell', handle: 'mbell', color: '#0E9F6E', bio: 'Home favorites, no apologies.', favoriteSports: ['NFL'], favoriteTeams: ['Chiefs'], joinedAt: '2026-10-28' },
+  { id: 'dee', name: 'Dee Okafor', handle: 'deeo', color: '#E0364F', bio: 'Assists are a lifestyle.', favoriteSports: ['NBA', 'NCAAB'], favoriteTeams: ['Nuggets', 'Kansas'], joinedAt: '2026-10-29' },
+  { id: 'tony', name: 'Tony Russo', handle: 'tonyr', color: '#B7791F', bio: 'Anytime TD or bust.', favoriteSports: ['NFL', 'NHL'], favoriteTeams: ['Eagles'], joinedAt: '2026-10-30' },
+  { id: 'priya', name: 'Priya Shah', handle: 'priya', color: '#7C3AED', favoriteSports: ['NBA', 'EPL'], favoriteTeams: ['Arsenal', 'Knicks'], joinedAt: '2026-10-30' },
+  { id: 'sam', name: 'Sam Cole', handle: 'samc', color: '#0891B2', bio: 'Here for the SNF over.', favoriteSports: ['NFL'], joinedAt: '2026-11-02' },
+  { id: 'jordan', name: 'Jordan Kim', handle: 'jkim', color: '#DB2777', favoriteSports: ['NBA'], favoriteTeams: ['Warriors'], joinedAt: '2026-11-10' },
+];
+
+const on = { picks: true, lock: true, results: true, nudges: true };
+/** SAMPLE private accounts (made-up 555 numbers). In the prototype, sign in with any of these. */
+export const ACCOUNTS: Account[] = [
+  { personId: 'alex', phone: '+16175550101', notify: on },
+  { personId: 'marcus', phone: '+16175550102', notify: on },
+  { personId: 'dee', phone: '+16175550103', notify: on },
+  { personId: 'tony', phone: '+16175550104', notify: { ...on, nudges: false } },
+  { personId: 'priya', phone: '+16175550105', notify: on },
+  { personId: 'sam', phone: '+16175550106', notify: on },
+  { personId: 'jordan', phone: '+16175550107', notify: on },
 ];
 
 export const personById = (id: string): Person => PEOPLE.find((p) => p.id === id) ?? { id, name: 'Unknown', handle: id, color: '#69728A' };

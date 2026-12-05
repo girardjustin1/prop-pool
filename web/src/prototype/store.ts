@@ -13,12 +13,17 @@
  * When Supabase is hooked up, this becomes Supabase Realtime; the screens don't change.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Card, Pick, Pool, Role, Rules } from '../domain/types';
+import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
 import { canAdd, canPublish } from '../domain/rules';
-import { CARDS, HISTORY, ME, NOW, POOLS, TODAY, personById } from '../fixtures/pools';
+import { ACCOUNTS, CARDS, HISTORY, ME, NOW, PEOPLE, POOLS, TODAY, personById } from '../fixtures/pools';
+import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 
 export interface ProtoShared {
+  /** Everyone's public profile. */
+  people: Person[];
+  /** Private: phone + notification switches (the prototype keeps them here; Clerk/Supabase later). */
+  accounts: Account[];
   pools: Pool[];
   /** Today's card per pool. */
   cards: Record<string, Card>;
@@ -39,7 +44,7 @@ export type ProtoState = ProtoShared & ProtoLocal;
 /** connecting → live (pushes arriving) · offline (reconnecting) · local (no server: this browser only). */
 export type LiveStatus = 'connecting' | 'live' | 'offline' | 'local';
 
-const SHARED_KEY = 'prop-pool-prototype-v2';
+const SHARED_KEY = 'prop-pool-prototype-v3';
 const LOCAL_KEY = 'prop-pool-device-v1';
 /** The safety net: re-check this often in case a push was missed (a phone asleep, a dropped connection). */
 const SAFETY_POLL_MS = 15_000;
@@ -48,6 +53,8 @@ export type Preset = keyof typeof CARDS;
 
 export function initialShared(preset: Preset = 'filling'): ProtoShared {
   return {
+    people: structuredClone(PEOPLE),
+    accounts: structuredClone(ACCOUNTS),
     pools: structuredClone(POOLS),
     cards: {
       [POOLS[0].id]: structuredClone(CARDS[preset]),
@@ -76,6 +83,9 @@ function read<T>(key: string, fallback: () => T): T {
   return fallback();
 }
 
+/** States saved before profiles existed get the sample people and accounts. */
+const normalize = (state: Partial<ProtoShared>): ProtoShared => ({ ...initialShared(), ...state, people: state.people ?? structuredClone(PEOPLE), accounts: state.accounts ?? structuredClone(ACCOUNTS) });
+
 const split = (s: ProtoState): [ProtoShared, ProtoLocal] => {
   const { signedIn, me, poolId, ...shared } = s;
   return [shared, { signedIn, me, poolId }];
@@ -86,7 +96,9 @@ const DEVICE = Math.random().toString(36).slice(2, 10);
 
 let legSeq = 1000 + Math.floor(Math.random() * 100000);
 const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
-const first = (id: string) => personById(id).name.split(' ')[0];
+let peopleNow: Person[] = PEOPLE;
+const personOfNow = (id: string): Person => peopleNow.find((p) => p.id === id) ?? personById(id);
+const first = (id: string) => personOfNow(id).name.split(' ')[0];
 
 /** What changed on this group's card, in a line, for the "live" toast. */
 function describe(prev: ProtoShared, next: ProtoShared, poolId: string): string | null {
@@ -106,7 +118,7 @@ function describe(prev: ProtoShared, next: ProtoShared, poolId: string): string 
 type Action = (s: ProtoState) => ProtoState | null;
 
 export function useProtoStore() {
-  const [shared, setSharedState] = useState<ProtoShared>(() => read(SHARED_KEY, () => initialShared()));
+  const [shared, setSharedState] = useState<ProtoShared>(() => normalize(read<Partial<ProtoShared>>(SHARED_KEY, () => initialShared())));
   const [local, setLocalState] = useState<ProtoLocal>(() => read(LOCAL_KEY, initialLocal));
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [devices, setDevices] = useState(1);
@@ -131,7 +143,8 @@ export function useProtoStore() {
   }, []);
 
   /** A newer state from the server: take it, and say what a friend changed. */
-  const receive = useCallback((v: number, state: ProtoShared | null, from: string) => {
+  const receive = useCallback((v: number, raw: Partial<ProtoShared> | null, from: string) => {
+    const state = raw ? normalize(raw) : null;
     if (state === null) {
       // A freshly started server with no card yet: give it ours.
       if (liveRef.current !== 'local') post(sharedRef.current, true).then(async (r) => { if (r.ok) version.current = (await r.json()).version; });
@@ -151,7 +164,7 @@ export function useProtoStore() {
     const check = () =>
       fetch('/api/live', { cache: 'no-store' })
         .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : Promise.reject(new Error('no live server'))))
-        .then((d: { version: number; state: ProtoShared | null; clients: number }) => { receive(d.version, d.state, 'server'); setDevices(Math.max(1, d.clients)); });
+        .then((d: { version: number; state: Partial<ProtoShared> | null; clients: number }) => { receive(d.version, d.state, 'server'); setDevices(Math.max(1, d.clients)); });
     check()
       .then(() => {
         if (stopped) return;
@@ -190,10 +203,11 @@ export function useProtoStore() {
         const res = await post(sharedRef.current);
         if (res.ok) { version.current = (await res.json()).version; return; }
         if (res.status !== 409) return;
-        const latest = (await res.json()) as { version: number; state: ProtoShared };
+        const latest = (await res.json()) as { version: number; state: Partial<ProtoShared> };
         version.current = latest.version;
-        const again = f({ ...structuredClone(latest.state), ...localRef.current });
-        if (!again) { setShared(latest.state); if (refused) say(refused); return; }
+        const base = normalize(latest.state);
+        const again = f({ ...structuredClone(base), ...localRef.current });
+        if (!again) { setShared(base); if (refused) say(refused); return; }
         setShared(split(again)[0]);
       }
     } catch {
@@ -201,7 +215,10 @@ export function useProtoStore() {
     }
   }, [post, say, setLocal, setShared, setStatus]);
 
+  peopleNow = shared.people;
   const s: ProtoState = { ...shared, ...local };
+  const personOf = (id: string): Person => shared.people.find((p) => p.id === id) ?? personById(id);
+  const account = shared.accounts.find((a) => a.personId === local.me);
   const pool = s.pools.find((p) => p.id === s.poolId) ?? s.pools[0];
   const card = s.cards[pool.id];
   const note = (x: ProtoState, text: string, personId?: string) => {
@@ -213,6 +230,8 @@ export function useProtoStore() {
     s,
     pool,
     card,
+    personOf,
+    account,
     live,
     devices,
     message,
@@ -226,6 +245,56 @@ export function useProtoStore() {
       setNow: (now: string) => update((x) => ({ ...x, now })),
       signIn: () => update((x) => ({ ...x, signedIn: true })),
       signOut: () => update((x) => ({ ...x, signedIn: false })),
+      /** A verified number: an existing account signs straight in ('existing'); a new one goes on to make a profile ('new'). */
+      signInWithPhone: (phone: string): 'existing' | 'new' => {
+        const acct = sharedRef.current.accounts.find((a) => a.phone === phone);
+        if (!acct) return 'new';
+        update((x) => {
+          x.me = acct.personId;
+          x.signedIn = true;
+          const firstPool = x.pools.find((pl) => pl.members.some((m) => m.personId === acct.personId));
+          if (firstPool) x.poolId = firstPool.id;
+          return x;
+        });
+        return 'existing';
+      },
+      /** Finish sign-up: the profile, the private account, then the group from the invite link (if any). */
+      completeSignUp: (phone: string, d: ProfileDraft, joinCode?: string) =>
+        update((x) => {
+          const id = `u-${d.handle.toLowerCase()}-${Date.now() % 100000}`;
+          x.people.push({ id, name: d.name.trim(), handle: d.handle, color: d.color, bio: d.bio.trim() || undefined, favoriteSports: d.favoriteSports, favoriteTeams: d.favoriteTeams, joinedAt: TODAY });
+          x.accounts.push({ personId: id, phone, notify: d.notify });
+          x.me = id;
+          x.signedIn = true;
+          const pl = joinCode ? x.pools.find((pp) => pp.code === joinCode.toUpperCase()) : undefined;
+          if (pl) {
+            pl.members.push({ personId: id, role: 'member', joinedAt: TODAY });
+            x.poolId = pl.id;
+            x.inbox.unshift({ id: `i${Date.now()}-${DEVICE}`, text: `${d.name.trim().split(' ')[0]} joined ${pl.name}`, personId: id, at: x.now, unread: true });
+          }
+          return x;
+        }),
+      updateProfile: (d: ProfileDraft) =>
+        update((x) => {
+          const me = x.people.find((pp) => pp.id === x.me);
+          if (me) Object.assign(me, { name: d.name.trim(), handle: d.handle, color: d.color, bio: d.bio.trim() || undefined });
+          return x;
+        }),
+      setNotify: (n: NotifySettings) =>
+        update((x) => {
+          const a = x.accounts.find((aa) => aa.personId === x.me);
+          if (a) a.notify = n;
+          return x;
+        }),
+      deleteAccount: () =>
+        update((x) => {
+          const id = x.me;
+          x.accounts = x.accounts.filter((a) => a.personId !== id);
+          x.pools.forEach((pl) => { pl.members = pl.members.filter((m) => m.personId !== id); });
+          // Their past picks stay on settled cards (the group's record), shown as a former member.
+          x.signedIn = false;
+          return x;
+        }),
       switchPool: (poolId: string) => update((x) => ({ ...x, poolId })),
       readInbox: () => update((x) => ({ ...x, inbox: x.inbox.map((i) => ({ ...i, unread: false })) })),
       addLeg: (pick: Pick, noteText: string) =>
@@ -270,7 +339,7 @@ export function useProtoStore() {
       joinPool: (poolId: string) =>
         update((x) => {
           const p = x.pools.find((pl) => pl.id === poolId);
-          if (p && !p.members.some((m) => m.personId === x.me)) p.members.push({ personId: x.me, role: 'member' });
+          if (p && !p.members.some((m) => m.personId === x.me)) p.members.push({ personId: x.me, role: 'member', joinedAt: TODAY });
           x.poolId = poolId;
           return x;
         }),

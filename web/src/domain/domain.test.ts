@@ -112,6 +112,12 @@ describe('record', () => {
   it('totals the group', () => {
     expect(groupTotals(HISTORY)).toEqual({ cards: 5, cashed: 2, lost: 3, legsWon: 21, legsLost: 5 });
   });
+  it('only counts cards from the day someone joined', () => {
+    const [r] = groupRecord(HISTORY, ['newbie'], 5, { newbie: '2026-12-06' });
+    expect(r).toMatchObject({ cardsTotal: 0, cardsIn: 0, missed: 0, hitRate: null });
+    const [late] = groupRecord(HISTORY, ['sam'], 5, { sam: '2026-11-20' });
+    expect(late).toMatchObject({ cardsTotal: 2, cardsIn: 1, missed: 1 });
+  });
   it('ranks members by hit rate and counts who missed cards', () => {
     const rows = groupRecord(HISTORY, pool.members.map((m) => m.personId));
     const by = Object.fromEntries(rows.map((r) => [r.personId, r]));

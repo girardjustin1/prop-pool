@@ -26,6 +26,10 @@ export interface Selection {
   player?: string;
   /** FanDuel took this line down (or moved off it). Shown with a CLOSED tag over the last price; it can't be added. */
   closed?: boolean;
+  /** The number on the line: 32.5 for Over 32.5, 29.5 for a 30+ rung, -2.5 for a spread side. */
+  line?: number;
+  /** Which side this is: over / under (props, totals, alt rungs), yes (anytime markets), away / home / draw. */
+  side?: 'over' | 'under' | 'yes' | 'away' | 'home' | 'draw';
 }
 
 export interface Market {
@@ -35,6 +39,10 @@ export interface Market {
   name: string;
   /** Player for a prop market. */
   player?: string;
+  /** The stat a prop measures ("Points"); on an alt ladder, the stat its rungs climb. */
+  stat?: string;
+  /** An alt-line ladder (FanDuel's "To Score 30+ Points" rungs): every selection is an Over rung. */
+  alt?: boolean;
   selections: Selection[];
 }
 
@@ -77,13 +85,37 @@ export interface Person {
   id: string;
   name: string;
   handle: string;
-  /** Avatar background. */
+  /** Avatar background (when there's no photo). */
   color: string;
+  /** Profile extras, all optional (see domain/profile.ts). Seen by the person's groups. */
+  photoUrl?: string;
+  bio?: string;
+  favoriteSports?: Sport[];
+  favoriteTeams?: string[];
+  /** "2026-11-01" */
+  joinedAt?: string;
+}
+
+export interface NotifySettings {
+  picks: boolean;
+  lock: boolean;
+  results: boolean;
+  nudges: boolean;
+}
+
+/** Private account details: never shown to anyone, never shared with a group. */
+export interface Account {
+  personId: string;
+  /** E.164, verified by a texted code. The only way to sign in. */
+  phone: string;
+  notify: NotifySettings;
 }
 
 export interface Member {
   personId: string;
   role: Role;
+  /** "2026-12-06": cards before this day don't count for or against them. Missing = a founding member. */
+  joinedAt?: string;
 }
 
 /** When picks close. `manual`: the organizer locks the card by hand (the default). */

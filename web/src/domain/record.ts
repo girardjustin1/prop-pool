@@ -36,10 +36,14 @@ export interface PersonRecord {
   streak: { kind: 'won' | 'lost'; n: number } | null;
 }
 
-/** Each member's record over `cards` (any order; newest-first is worked out from the date). */
-export function groupRecord(cards: Card[], memberIds: string[], recent = 5): PersonRecord[] {
-  const newest = [...cards].sort((a, b) => b.date.localeCompare(a.date));
+/**
+ * Each member's record over `cards` (any order; newest-first is worked out from the date).
+ * `since`: a member's join day per person; earlier cards don't count for them (not missed).
+ */
+export function groupRecord(cards: Card[], memberIds: string[], recent = 5, since: Record<string, string | undefined> = {}): PersonRecord[] {
+  const all = [...cards].sort((a, b) => b.date.localeCompare(a.date));
   const rows = memberIds.map((personId): PersonRecord => {
+    const newest = all.filter((c) => !since[personId] || c.date >= since[personId]!);
     const legs = newest.flatMap((c) => c.legs.filter((l) => l.personId === personId));
     const count = (r: LegResult) => legs.filter((l) => l.result === r).length;
     const won = count('won');

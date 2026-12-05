@@ -34,5 +34,12 @@ Storybook and a local prototype on sample data. Review the screens, change what�
 - **A missed card** = a card locked without your pick.
 - Prototype viewed on the owner’s phone over the home Wi‑Fi (`vite --host`).
 
+## Accounts, profiles and sharing (owner asked, Dec 5)
+- **Phone number only.** Sign up and log in are the same: your number, then a 6-digit texted code (Clerk’s phone-number + SMS-code sign-in; no passwords, no email). A new number goes on to make a profile in three steps; a known number goes straight in.
+- **Profile.** Required: phone (private), name, @handle (unique, 3–20 letters/numbers/_). No birthday (owner took it out of sign-up, Dec 5). Optional: photo or initials colour, bio (80), favourite sports, up to 3 teams, notification switches (new picks, card locked, results, nudges). Groups see name, handle, photo, bio, teams, record; nobody sees the phone number.
+- **Data.** Supabase `profiles` (public to your groups) and `accounts` (private: phone, notification settings), keyed by the Clerk user. Group membership keeps a join date, so a new member’s record starts the day they joined.
+- **Share links.** `/j/CODE?from=handle` (group) and `/c/CARD?from=handle` (a card). One link for everyone: members join in a tap; people without an account see the invite page (who invited them, who’s in, today’s card, the rules) and sign up with their number, landing in the group. Sent from the inviter’s own phone (Messages, the share sheet, copy), so Prop Pool never texts anyone or stores friends’ numbers. Links get a preview image (group name, picks so far) for iMessage/WhatsApp. Needs a real domain (`proppool.app` is a placeholder).
+- **Delete account** removes the profile and memberships; past picks stay on settled cards as “former member” so group records don’t change.
+
 ## Still open
 - Should the Storybook be public, or protected like ROAR’s?

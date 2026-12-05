@@ -1,7 +1,8 @@
 /**
  * SAMPLE board for the prototype: one Sunday (Dec 6, 2026) across five sports, priced like
  * FanDuel. Matchups and every price are made up — they stand in for TheRundown v2 until the
- * API is hooked up. Most games carry a FanDuel game-page link (TheRundown's affiliate link);
+ * API is hooked up. Stars carry FanDuel-style alt ladders (20+ / 25+ / 30+ …), also sample.
+ * Most games carry a FanDuel game-page link (TheRundown's affiliate link);
  * two don't, the way some real games won't. One line is closed, to show the CLOSED state.
  */
 import type { Game, Market, MarketType, Selection, Sport, Team } from '../domain/types';
@@ -10,10 +11,10 @@ const T = (name: string, abbr: string): Team => ({ name, abbr });
 
 function moneyline(id: string, a: Team, h: Team, ap: number, hp: number, draw?: number): Market {
   const sels: Selection[] = [
-    { id: `${id}-ml-a`, label: `${a.name} moneyline`, short: `${a.abbr} ML`, price: ap },
-    { id: `${id}-ml-h`, label: `${h.name} moneyline`, short: `${h.abbr} ML`, price: hp },
+    { id: `${id}-ml-a`, label: `${a.name} moneyline`, short: `${a.abbr} ML`, price: ap, side: 'away' },
+    { id: `${id}-ml-h`, label: `${h.name} moneyline`, short: `${h.abbr} ML`, price: hp, side: 'home' },
   ];
-  if (draw !== undefined) sels.splice(1, 0, { id: `${id}-ml-d`, label: `${a.name} v ${h.name} draw`, short: 'Draw', price: draw });
+  if (draw !== undefined) sels.splice(1, 0, { id: `${id}-ml-d`, label: `${a.name} v ${h.name} draw`, short: 'Draw', price: draw, side: 'draw' });
   return { id: `${id}-ml`, type: 'moneyline', name: draw !== undefined ? 'Match result' : 'Moneyline', selections: sels };
 }
 
@@ -22,8 +23,8 @@ function spread(id: string, a: Team, h: Team, homeLine: number, ap = -110, hp = 
   return {
     id: `${id}-sp`, type: 'spread', name,
     selections: [
-      { id: `${id}-sp-a`, label: `${a.name} ${f(-homeLine)}`, short: `${a.abbr} ${f(-homeLine)}`, price: ap },
-      { id: `${id}-sp-h`, label: `${h.name} ${f(homeLine)}`, short: `${h.abbr} ${f(homeLine)}`, price: hp },
+      { id: `${id}-sp-a`, label: `${a.name} ${f(-homeLine)}`, short: `${a.abbr} ${f(-homeLine)}`, price: ap, line: -homeLine, side: 'away' },
+      { id: `${id}-sp-h`, label: `${h.name} ${f(homeLine)}`, short: `${h.abbr} ${f(homeLine)}`, price: hp, line: homeLine, side: 'home' },
     ],
   };
 }
@@ -32,8 +33,8 @@ function total(id: string, line: number, op = -110, up = -110, name = 'Total poi
   return {
     id: `${id}-tot`, type: 'total', name,
     selections: [
-      { id: `${id}-tot-o`, label: `Over ${line} ${name.toLowerCase().replace('total ', '')}`, short: `o${line}`, price: op },
-      { id: `${id}-tot-u`, label: `Under ${line} ${name.toLowerCase().replace('total ', '')}`, short: `u${line}`, price: up },
+      { id: `${id}-tot-o`, label: `Over ${line} ${name.toLowerCase().replace('total ', '')}`, short: `o${line}`, price: op, line, side: 'over' },
+      { id: `${id}-tot-u`, label: `Under ${line} ${name.toLowerCase().replace('total ', '')}`, short: `u${line}`, price: up, line, side: 'under' },
     ],
   };
 }
@@ -45,11 +46,23 @@ const lastName = (p: string) => p.split(' ').slice(1).join(' ');
 function ou(id: string, player: string, stat: string, line: number, op: number, up: number): Market {
   const k = `${id}-${slug(player)}-${slug(stat)}`;
   return {
-    id: k, type: 'player_prop', name: stat, player,
+    id: k, type: 'player_prop', name: stat, player, stat,
     selections: [
-      { id: `${k}-o`, label: `${player} Over ${line} ${stat.toLowerCase()}`, short: `${lastName(player)} o${line}`, price: op, player },
-      { id: `${k}-u`, label: `${player} Under ${line} ${stat.toLowerCase()}`, short: `${lastName(player)} u${line}`, price: up, player },
+      { id: `${k}-o`, label: `${player} Over ${line} ${stat.toLowerCase()}`, short: `${lastName(player)} o${line}`, price: op, player, line, side: 'over' },
+      { id: `${k}-u`, label: `${player} Under ${line} ${stat.toLowerCase()}`, short: `${lastName(player)} u${line}`, price: up, player, line, side: 'under' },
     ],
+  };
+}
+
+/**
+ * An alt-line ladder, the way FanDuel lists "To Score 30+ Points": each rung N+ is the Over
+ * (N − 0.5) line of the same stat. Sample prices.
+ */
+function ladder(id: string, player: string, stat: string, rungs: [number, number][]): Market {
+  const k = `${id}-${slug(player)}-alt-${slug(stat)}`;
+  return {
+    id: k, type: 'player_prop', name: `Alt ${stat.toLowerCase()}`, player, stat, alt: true,
+    selections: rungs.map(([n, price]) => ({ id: `${k}-${n}`, label: `${player} ${n}+ ${stat.toLowerCase()}`, short: `${lastName(player)} ${n}+`, price, player, line: n - 0.5, side: 'over' as const })),
   };
 }
 
@@ -57,8 +70,8 @@ function ou(id: string, player: string, stat: string, line: number, op: number, 
 function yes(id: string, name: string, players: [string, number][], type: MarketType = 'player_prop'): Market {
   const k = `${id}-${slug(name)}`;
   return {
-    id: k, type, name,
-    selections: players.map(([p, price]) => ({ id: `${k}-${slug(p)}`, label: `${p} ${name.toLowerCase()}`, short: `${lastName(p)} ${name === 'Anytime touchdown' ? 'TD' : 'goal'}`, price, player: p })),
+    id: k, type, name, stat: name,
+    selections: players.map(([p, price]) => ({ id: `${k}-${slug(p)}`, label: `${p} ${name.toLowerCase()}`, short: `${lastName(p)} ${name === 'Anytime touchdown' ? 'TD' : 'goal'}`, price, player: p, side: 'yes' as const })),
   };
 }
 
@@ -83,6 +96,8 @@ const nfl: Game[] = [
     ou('nfl-bal-cin', 'Lamar Jackson', 'Passing yards', 224.5, -114, -114),
     ou('nfl-bal-cin', 'Derrick Henry', 'Rushing yards', 84.5, -112, -116),
     ou('nfl-bal-cin', "Ja'Marr Chase", 'Receiving yards', 89.5, -110, -118),
+    ladder('nfl-bal-cin', 'Derrick Henry', 'Rushing yards', [[60, -320], [80, -140], [100, 170], [125, 380]]),
+    ladder('nfl-bal-cin', "Ja'Marr Chase", 'Receiving yards', [[60, -380], [80, -160], [100, 150], [125, 330]]),
     yes('nfl-bal-cin', 'Anytime touchdown', [['Derrick Henry', -175], ["Ja'Marr Chase", -105], ['Lamar Jackson', 150]]),
   ]),
   game('nfl-dal-phi', 'NFL', DAL, PHI, '2026-12-06T18:00:00Z', 'Week 14', [
@@ -90,6 +105,7 @@ const nfl: Game[] = [
     ou('nfl-dal-phi', 'Jalen Hurts', 'Passing yards', 209.5, -112, -116),
     ou('nfl-dal-phi', 'Saquon Barkley', 'Rushing yards', 92.5, -115, -113),
     ou('nfl-dal-phi', 'CeeDee Lamb', 'Receiving yards', 74.5, -114, -114),
+    ladder('nfl-dal-phi', 'Saquon Barkley', 'Rushing yards', [[60, -400], [80, -170], [100, 130], [125, 300]]),
     yes('nfl-dal-phi', 'Anytime touchdown', [['Saquon Barkley', -190], ['Jalen Hurts', 105], ['CeeDee Lamb', 130]]),
   ]),
   game('nfl-buf-kc', 'NFL', BUF, KC, '2026-12-06T21:25:00Z', 'Week 14', [
@@ -98,6 +114,8 @@ const nfl: Game[] = [
     ou('nfl-buf-kc', 'Josh Allen', 'Passing yards', 249.5, -110, -118),
     ou('nfl-buf-kc', 'Josh Allen', 'Rushing yards', 36.5, -115, -113),
     ou('nfl-buf-kc', 'Travis Kelce', 'Receptions', 5.5, 110, -140),
+    ladder('nfl-buf-kc', 'Patrick Mahomes', 'Passing yards', [[200, -650], [225, -330], [250, -170], [275, 130], [300, 260]]),
+    ladder('nfl-buf-kc', 'Josh Allen', 'Passing yards', [[200, -500], [225, -230], [250, 100], [275, 200]]),
     yes('nfl-buf-kc', 'Anytime touchdown', [['Josh Allen', 115], ['Travis Kelce', 140], ['Patrick Mahomes', 380]]),
   ]),
   game('nfl-det-min', 'NFL', DET, MIN, '2026-12-07T01:20:00Z', 'Sunday Night Football', [
@@ -119,23 +137,30 @@ const nba: Game[] = [
     ou('nba-bos-nyk', 'Jalen Brunson', 'Points', 27.5, -118, -110),
     ou('nba-bos-nyk', 'Jaylen Brown', 'Points', 24.5, -112, -116),
     ou('nba-bos-nyk', 'Karl-Anthony Towns', 'Rebounds', 11.5, -120, -108),
+    ladder('nba-bos-nyk', 'Jalen Brunson', 'Points', [[20, -650], [25, -210], [30, 150], [35, 350]]),
   ]),
   game('nba-den-okc', 'NBA', DEN, OKC, '2026-12-07T00:00:00Z', 'Regular season', [
     moneyline('nba-den-okc', DEN, OKC, 180, -218), spread('nba-den-okc', DEN, OKC, -5.5), total('nba-den-okc', 229.5),
     ou('nba-den-okc', 'Nikola Jokic', 'Points', 28.5, -110, -118),
     ou('nba-den-okc', 'Nikola Jokic', 'Assists', 9.5, -125, -105),
     ou('nba-den-okc', 'Shai Gilgeous-Alexander', 'Points', 31.5, -114, -114),
+    ladder('nba-den-okc', 'Nikola Jokic', 'Points', [[20, -700], [25, -230], [30, 115], [35, 290]]),
+    ladder('nba-den-okc', 'Nikola Jokic', 'Assists', [[6, -500], [8, -210], [10, 110], [12, 260]]),
+    ladder('nba-den-okc', 'Shai Gilgeous-Alexander', 'Points', [[25, -400], [30, -145], [35, 190], [40, 480]]),
   ]),
   game('nba-sas-min', 'NBA', SAS, MINT, '2026-12-07T01:00:00Z', 'Regular season', [
     moneyline('nba-sas-min', SAS, MINT, 120, -142), spread('nba-sas-min', SAS, MINT, -3), total('nba-sas-min', 221.5),
     ou('nba-sas-min', 'Victor Wembanyama', 'Rebounds', 11.5, -130, 100),
     ou('nba-sas-min', 'Victor Wembanyama', 'Blocks', 3.5, 110, -140),
     ou('nba-sas-min', 'Anthony Edwards', 'Threes', 3.5, -105, -125),
+    ladder('nba-sas-min', 'Victor Wembanyama', 'Rebounds', [[8, -600], [10, -220], [12, 105], [14, 240]]),
   ]),
   game('nba-lal-gsw', 'NBA', LAL, GSW, '2026-12-07T03:00:00Z', 'Regular season', [
     moneyline('nba-lal-gsw', LAL, GSW, -115, -105), spread('nba-lal-gsw', LAL, GSW, 1, -110, -110), total('nba-lal-gsw', 232.5),
     ou('nba-lal-gsw', 'Luka Doncic', 'Points', 32.5, -112, -116),
     ou('nba-lal-gsw', 'Stephen Curry', 'Threes', 4.5, -120, -108),
+    ladder('nba-lal-gsw', 'Luka Doncic', 'Points', [[20, -900], [25, -330], [30, -150], [35, 175], [40, 420]]),
+    ladder('nba-lal-gsw', 'Stephen Curry', 'Threes', [[3, -400], [4, -170], [5, 130], [6, 260]]),
   ]),
 ];
 
@@ -146,11 +171,13 @@ const nhl: Game[] = [
   game('nhl-col-tb', 'NHL', COL, TB, '2026-12-06T22:00:00Z', 'Regular season', [
     moneyline('nhl-col-tb', COL, TB, -120, 100), spread('nhl-col-tb', COL, TB, 1.5, 185, -225, 'Puck line'), total('nhl-col-tb', 6.5, 105, -125, 'Total goals'),
     ou('nhl-col-tb', 'Nathan MacKinnon', 'Shots on goal', 4.5, 120, -150),
+    ladder('nhl-col-tb', 'Nathan MacKinnon', 'Shots on goal', [[3, -400], [4, -170], [5, 120], [6, 240]]),
     yes('nhl-col-tb', 'Anytime goal', [['Nathan MacKinnon', 135], ['Nikita Kucherov', 175]]),
   ]),
   game('nhl-edm-tor', 'NHL', EDM, TOR, '2026-12-07T00:00:00Z', 'Hockey Night', [
     moneyline('nhl-edm-tor', EDM, TOR, -112, -108), spread('nhl-edm-tor', EDM, TOR, 1.5, 200, -245, 'Puck line'), total('nhl-edm-tor', 6.5, -115, -105, 'Total goals'),
     ou('nhl-edm-tor', 'Connor McDavid', 'Points', 1.5, 105, -135),
+    ladder('nhl-edm-tor', 'Connor McDavid', 'Points', [[1, -400], [2, 105], [3, 350]]),
     yes('nhl-edm-tor', 'Anytime goal', [['Connor McDavid', 125], ['Auston Matthews', 115], ['Leon Draisaitl', 140]]),
   ]),
 ];
