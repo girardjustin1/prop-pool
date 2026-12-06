@@ -311,7 +311,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (top?.kind === 'editProfile') {
     screen = (
       <EditProfileScreen
-        draft={{ ...emptyDraft(), name: me.name, handle: me.handle, color: me.color, bio: me.bio ?? '', favoriteSports: me.favoriteSports ?? [], favoriteTeams: me.favoriteTeams ?? [] }}
+        draft={{ ...emptyDraft(), photoUrl: me.photoUrl ?? '', name: me.name, handle: me.handle, color: me.color, bio: me.bio ?? '', favoriteSports: me.favoriteSports ?? [], favoriteTeams: me.favoriteTeams ?? [] }}
         takenHandles={taken}
         onBack={pop}
         onSave={(d) => { actions.updateProfile(d); pop(); setToast('Profile saved'); }}

@@ -109,7 +109,7 @@ export function PersonAvatar({ person, size = 36, sport }: { person: Person; siz
   const Icon = sport ? SPORT_ICON[sport] : null;
   return (
     <Box sx={{ position: 'relative', flexShrink: 0, width: size, height: size }}>
-      <Avatar alt={person.name} sx={{ width: size, height: size, fontSize: size * 0.36, fontWeight: 600, bgcolor: TOKENS.panel, color: TOKENS.navySoft }}>{initials}</Avatar>
+      <Avatar alt={person.name} src={person.photoUrl || undefined} sx={{ width: size, height: size, fontSize: size * 0.36, fontWeight: 600, bgcolor: TOKENS.panel, color: TOKENS.navySoft }}>{initials}</Avatar>
       {Icon && (
         <Box aria-hidden sx={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: '50%', bgcolor: 'navy.main', color: '#fff', display: 'grid', placeItems: 'center', border: 2, borderColor: 'background.default' }}>
           <Icon sx={{ fontSize: 11 }} />

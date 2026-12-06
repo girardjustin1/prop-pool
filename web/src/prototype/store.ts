@@ -287,7 +287,7 @@ export function useProtoStore() {
       completeSignUp: (phone: string, d: ProfileDraft, joinCode?: string) =>
         update((x) => {
           const id = `u-${d.handle.toLowerCase()}-${Date.now() % 100000}`;
-          x.people.push({ id, name: d.name.trim(), handle: d.handle, color: d.color, bio: d.bio.trim() || undefined, favoriteSports: d.favoriteSports, favoriteTeams: d.favoriteTeams, joinedAt: TODAY });
+          x.people.push({ id, name: d.name.trim(), handle: d.handle, color: d.color, photoUrl: d.photoUrl || undefined, bio: d.bio.trim() || undefined, favoriteSports: d.favoriteSports, favoriteTeams: d.favoriteTeams, joinedAt: TODAY });
           x.accounts.push({ personId: id, phone, notify: d.notify });
           x.me = id;
           x.signedIn = true;
@@ -302,7 +302,7 @@ export function useProtoStore() {
       updateProfile: (d: ProfileDraft) =>
         update((x) => {
           const me = x.people.find((pp) => pp.id === x.me);
-          if (me) Object.assign(me, { name: d.name.trim(), handle: d.handle, color: d.color, bio: d.bio.trim() || undefined });
+          if (me) Object.assign(me, { name: d.name.trim(), handle: d.handle, color: d.color, bio: d.bio.trim() || undefined, photoUrl: d.photoUrl || undefined });
           return x;
         }),
       setNotify: (n: NotifySettings) =>

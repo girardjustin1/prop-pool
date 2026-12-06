@@ -199,6 +199,8 @@ export function CodeScreen(p: CodeScreenProps) {
 // ---- Profile setup ---------------------------------------------------------------------------
 
 export interface ProfileDraft {
+  /** The profile photo: a data: URL right after picking one (uploaded on save), the stored address after. Empty = initials. */
+  photoUrl?: string;
   name: string;
   handle: string;
   color: string;
@@ -214,6 +216,21 @@ function Label({ children }: { children: ReactNode }) {
   return <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary', mb: 0.75, mt: 2.5 }}>{children}</Typography>;
 }
 
+/** A picked photo, cropped square and shrunk on the phone (320 px JPEG, a few dozen KB) before it goes anywhere. */
+export async function shrinkPhoto(file: File, size = 320): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    canvas.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** The profile fields (setup step 1 and Edit profile): photo or colour, name, @handle, bio. */
 export function ProfileFields({ draft, set, takenHandles }: { draft: ProfileDraft; set: (d: Partial<ProfileDraft>) => void; takenHandles: string[] }) {
   const preview: Person = { id: 'me', name: draft.name || 'You', handle: draft.handle, color: draft.color };
@@ -221,14 +238,21 @@ export function ProfileFields({ draft, set, takenHandles }: { draft: ProfileDraf
   return (
     <>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1 }}>
-        <Box sx={{ position: 'relative' }}>
-          <Box sx={{ width: 84, height: 84, borderRadius: '50%', bgcolor: draft.color, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 700 }}>
-            {preview.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+        <ButtonBase component="label" aria-label={draft.photoUrl ? 'Change photo' : 'Add a photo'} sx={{ position: 'relative', borderRadius: '50%', flexShrink: 0 }}>
+          <input hidden type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const url = await shrinkPhoto(f).catch(() => null); if (url) set({ photoUrl: url }); } }} />
+          <Box sx={{ width: 84, height: 84, borderRadius: '50%', bgcolor: draft.color, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 700, overflow: 'hidden' }}>
+            {draft.photoUrl
+              ? <Box component="img" src={draft.photoUrl} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              : preview.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
           </Box>
           <Box sx={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: '50%', bgcolor: 'navy.main', color: '#fff', display: 'grid', placeItems: 'center', border: 2, borderColor: 'background.default' }}><PhotoCameraOutlined sx={{ fontSize: 16 }} /></Box>
-        </Box>
+        </ButtonBase>
         <Box>
-          <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1 }}>Add a photo, or pick a colour</Typography>
+          <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1 }}>
+            {draft.photoUrl
+              ? <>Tap your photo to change it · <ButtonBase onClick={() => set({ photoUrl: '' })} sx={{ color: 'loss.main', fontSize: 14, fontWeight: 600, verticalAlign: 'baseline' }}>Remove photo</ButtonBase></>
+              : 'Tap to add a photo, or pick a colour'}
+          </Typography>
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
             {AVATAR_COLORS.map((c) => (
               <ButtonBase key={c} aria-label={`Colour ${c}`} aria-pressed={draft.color === c} onClick={() => set({ color: c })} sx={{ width: 30, height: 30, borderRadius: '50%', bgcolor: c, boxShadow: draft.color === c ? (t) => `0 0 0 2px ${t.palette.background.default}, 0 0 0 4px ${c}` : 'none' }} />

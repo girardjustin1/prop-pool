@@ -44,6 +44,16 @@ function withOurAbbrs(g: Game): Game {
   return { ...g, away: fix(g.away), home: fix(g.home) };
 }
 interface BoardReply { date: string; games: Game[]; updatedAt: Record<string, string | null>; capped: boolean; errors: string[] }
+/** A photo picked on the phone (data: URL) → uploaded to avatars/<uid>/; a stored address passes through; '' clears it. */
+async function savePhoto(uid: string, photo: string | undefined): Promise<string | null> {
+  if (!photo) return null;
+  if (!photo.startsWith('data:')) return photo;
+  const blob = await (await fetch(photo)).blob();
+  const path = `${uid}/${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+  if (error) throw error;
+  return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
 const timeET = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 const LOCAL_KEY = 'prop-pool-live-v1';
 const DEFAULT_NOTIFY: NotifySettings = { picks: true, lock: true, results: true, nudges: true };
@@ -358,7 +368,9 @@ export function useLiveStore(): AppStore {
       signInWithPhone: () => 'new' as const,
       /** Finish sign-up: the profile, notification settings, then the group from the invite link (if any). */
       completeSignUp: async (_phone: string, d: ProfileDraft, joinCode?: string) => {
+        const photo = await savePhoto(me, d.photoUrl).catch(() => { say('Your photo didn’t upload; you can add it from your profile.'); return null; });
         const { error } = await supabase.from('profiles').insert({
+          photo_url: photo,
           name: d.name.trim(), handle: d.handle.toLowerCase(), color: d.color, bio: d.bio.trim() || null,
           favorite_sports: d.favoriteSports, favorite_teams: d.favoriteTeams,
         });
@@ -368,7 +380,10 @@ export function useLiveStore(): AppStore {
         else await load();
       },
       updateProfile: async (d: ProfileDraft) => {
+        let photo: string | null;
+        try { photo = await savePhoto(me, d.photoUrl); } catch (e) { say(`Photo didn’t upload: ${(e as Error).message}`); return; }
         const { error } = await supabase.from('profiles').update({
+          photo_url: photo,
           name: d.name.trim(), handle: d.handle.toLowerCase(), color: d.color, bio: d.bio.trim() || null,
           favorite_sports: d.favoriteSports, favorite_teams: d.favoriteTeams,
         }).eq('id', me);
