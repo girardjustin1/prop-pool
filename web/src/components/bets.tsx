@@ -23,6 +23,8 @@ import { fmtTime } from '../domain/format';
 import { TOKENS } from '../theme/theme';
 
 const NUM = { fontVariantNumeric: 'tabular-nums' } as const;
+/** A price as FanDuel sets it: proportional figures, tight tracking (tabular figures pad the 1s apart). */
+const PRICE = { fontVariantNumeric: 'proportional-nums', letterSpacing: '-0.01em' } as const;
 
 // ---- Small pieces --------------------------------------------------------------------------
 
@@ -63,7 +65,7 @@ export function ClosedPrice({ value }: { value: number }) {
   return (
     <Stack sx={{ alignItems: 'center', minWidth: 56, gap: 0.25 }} aria-label={`Closed, last price ${fmtPrice(value)}`}>
       <Tag>Closed</Tag>
-      <Typography sx={{ ...NUM, fontSize: 12, color: 'text.disabled', textDecoration: 'line-through' }}>{fmtPrice(value)}</Typography>
+      <Typography sx={{ ...PRICE, fontSize: 12, color: 'text.disabled', textDecoration: 'line-through' }}>{fmtPrice(value)}</Typography>
     </Stack>
   );
 }
@@ -97,8 +99,8 @@ export function PriceButton({ label, price, onClick, selected = false, blocked =
       }}
     >
       {moved && <Box aria-hidden sx={{ position: 'absolute', top: 3, left: 5, width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: (t) => `7px solid ${t.palette.loss.main}` }} />}
-      {label && <Typography sx={{ fontSize: 12.5, color: 'text.primary', maxWidth: '100%', lineHeight: 1.2 }} noWrap>{label}</Typography>}
-      <Typography sx={{ ...NUM, fontSize: 14, fontWeight: 700, lineHeight: 1.25, color: blocked ? 'text.secondary' : 'primary.dark' }}>{fmtPrice(price)}</Typography>
+      {label && <Typography sx={{ fontSize: 12.5, color: 'text.primary', maxWidth: '100%', lineHeight: 1.1, ...PRICE }} noWrap>{label}</Typography>}
+      <Typography sx={{ ...PRICE, fontSize: 14, fontWeight: 700, lineHeight: 1.15, color: blocked ? 'text.secondary' : 'primary.dark' }}>{fmtPrice(price)}</Typography>
     </ButtonBase>
   );
 }
