@@ -11,7 +11,8 @@ export const SPORT_LABEL: Record<Sport, string> = {
 export const MARKET_LABEL: Record<MarketType, string> = {
   moneyline: 'Moneyline', spread: 'Spread', total: 'Totals', player_prop: 'Player props', game_prop: 'Game props',
 };
-export const ALL_SPORTS: Sport[] = ['NFL', 'NBA', 'NHL', 'NCAAB', 'NCAAF', 'MLB', 'EPL'];
+/** The sports a group can pick. MLB is left out for now (owner, 12-05): it's off-season and not on the board. */
+export const ALL_SPORTS: Sport[] = ['NFL', 'NBA', 'NHL', 'NCAAB', 'NCAAF', 'EPL'];
 export const ALL_MARKETS: MarketType[] = ['moneyline', 'spread', 'total', 'player_prop', 'game_prop'];
 
 export const gameLabel = (g: Game) => `${g.away.abbr} @ ${g.home.abbr}`;
@@ -103,7 +104,7 @@ export function describeRules(r: Rules): string[] {
       : r.lock.kind === 'time'
         ? `Picks close at ${new Date(r.lock.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET`
         : 'Picks close when the first game on the card starts',
-    r.sports.length === ALL_SPORTS.length ? 'Any sport' : r.sports.map((s) => SPORT_LABEL[s]).join(', '),
+    ALL_SPORTS.every((s) => r.sports.includes(s)) ? 'Any sport' : r.sports.filter((s) => ALL_SPORTS.includes(s)).map((s) => SPORT_LABEL[s]).join(', '),
     r.marketTypes.length === ALL_MARKETS.length ? 'Any market' : r.marketTypes.map((m) => MARKET_LABEL[m]).join(', '),
   ];
   if (r.minPrice !== null || r.maxPrice !== null) {
