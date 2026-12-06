@@ -12,13 +12,31 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth, useClerk, useSignIn, useSignUp, useUser } from '@clerk/react';
-import type { Account, Card, Leg, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
+import type { Account, Card, Game, Leg, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
+import nflTeams from '../data/teams-nfl.json';
+import nhlTeams from '../data/teams-nhl.json';
 import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
 import { setTokenGetter, supabase, todayET } from './supabase';
 
 const SAFETY_POLL_MS = 15_000;
+/** How often the open app asks for FanDuel's board (the server reads TheRundown at most once a minute per sport). */
+const BOARD_POLL_MS = 60_000;
+
+/** TheRundown's team abbreviations differ from ESPN's in places (Raiders LAS vs LV); use ours (logos, rosters). */
+const OUR_ABBR: Record<string, Record<string, string>> = {
+  NFL: Object.fromEntries((nflTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
+  NHL: Object.fromEntries((nhlTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
+};
+function withOurAbbrs(g: Game): Game {
+  const map = OUR_ABBR[g.sport];
+  if (!map) return g;
+  const fix = (t: Game['away']) => ({ ...t, abbr: map[t.name.toLowerCase()] ?? t.abbr });
+  return { ...g, away: fix(g.away), home: fix(g.home) };
+}
+interface BoardReply { date: string; games: Game[]; updatedAt: Record<string, string | null>; capped: boolean; errors: string[] }
+const timeET = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 const LOCAL_KEY = 'prop-pool-live-v1';
 const DEFAULT_NOTIFY: NotifySettings = { picks: true, lock: true, results: true, nudges: true };
 
@@ -86,6 +104,7 @@ export function useLiveStore(): AppStore {
   const [now, setNow] = useState(() => new Date().toISOString());
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [message, setMessage] = useState<{ text: string; n: number } | null>(null);
+  const [board, setBoard] = useState<BoardReply | null>(null);
   const flow = useRef<'signIn' | 'signUp'>('signIn');
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -165,6 +184,28 @@ export function useLiveStore(): AppStore {
     document.addEventListener('visibilitychange', wake);
     return () => { window.clearTimeout(timer); window.clearInterval(poll); document.removeEventListener('visibilitychange', wake); supabase.removeChannel(channel); };
   }, [isLoaded, isSignedIn, userId, load, say]);
+
+  // FanDuel's board: on sign-in, then every minute while the app is on screen.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    let stop = false;
+    const get = async () => {
+      if (document.visibilityState !== 'visible') return;
+      // The board is FanDuel's public prices, no group data: called with the app's public key only (Supabase's
+      // gateway checks its own sign-ins, not Clerk's, so a Clerk token there is refused).
+      const reply = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/board`, {
+        method: 'POST',
+        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, 'Content-Type': 'application/json' },
+        body: '{}',
+      }).then((r) => (r.ok ? (r.json() as Promise<BoardReply>) : null)).catch(() => null);
+      if (!stop && reply) setBoard({ ...reply, games: reply.games.map(withOurAbbrs) });
+    };
+    get();
+    const t = window.setInterval(get, BOARD_POLL_MS);
+    const wake = () => { if (document.visibilityState === 'visible') get(); };
+    document.addEventListener('visibilitychange', wake);
+    return () => { stop = true; window.clearInterval(t); document.removeEventListener('visibilitychange', wake); };
+  }, [isLoaded, isSignedIn]);
 
   /** Run a database function; on refusal show its reason. Reloads either way. */
   const call = useCallback(async (fn: string, args: Record<string, unknown>): Promise<unknown | undefined> => {
@@ -281,6 +322,16 @@ export function useLiveStore(): AppStore {
     devices: 1,
     message,
     demo: false,
+    games: board?.games ?? [],
+    priceNote: (() => {
+      if (!board) return 'Loading FanDuel’s board…';
+      const times = Object.values(board.updatedAt).filter(Boolean) as string[];
+      const last = times.sort().at(-1);
+      const when = last ? ` Updated ${timeET(last)} ET.` : '';
+      if (board.capped) return `FanDuel prices via TheRundown, paused for today at the usage limit.${when}`;
+      if (!board.games.length) return 'No NFL, NBA or NHL games left on FanDuel today.';
+      return `FanDuel prices via TheRundown, refreshed every minute.${when}`;
+    })(),
     ready: isLoaded && loaded,
     needsProfile: Boolean(isLoaded && isSignedIn && loaded && !data.hasProfile),
     noGroup: signedIn && myPools.length === 0,

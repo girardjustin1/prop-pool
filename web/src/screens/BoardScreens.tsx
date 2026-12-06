@@ -63,6 +63,8 @@ export function rulesLine(c: CardContext): string {
 type BoardView = 'games' | 'props' | 'scorers';
 
 export interface BoardScreenProps extends CardContext, TabChrome {
+  /** Where the prices come from, under the list. Default: the sample board's note. */
+  priceNote?: string;
   games: Game[];
   personOf: (id: string) => Person;
   sport?: Sport | 'ALL';
@@ -119,7 +121,7 @@ export function BoardScreen(p: BoardScreenProps) {
           ))}
         </Box>
       ))}
-      <Note>Only bets on FanDuel are shown. Prices are sample until TheRundown is connected.</Note>
+      <Note>Only bets on FanDuel are shown. {p.priceNote ?? 'Prices are sample until TheRundown is connected.'}</Note>
     </Screen>
   );
 }
@@ -130,6 +132,8 @@ const RECENT_KEY = 'prop-pool-recent-searches';
 const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { return []; } };
 
 export interface SearchSheetProps extends CardContext {
+  /** Where the prices come from, under the list. Default: the sample board's note. */
+  priceNote?: string;
   open: boolean;
   games: Game[];
   query?: string;
@@ -197,7 +201,7 @@ export function SearchSheet(p: SearchSheetProps) {
       {committed && (
         <>
           <FanDuelResults key={q} hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} onOpenGame={p.onOpenGame} emptyText={`No bets match “${q}” on today’s board. Try a player (“luka 30+ pts”), a team (“chiefs ml”) or a market (“anytime td”).`} />
-          <Note>Sample prices until TheRundown is connected.</Note>
+          <Note>{p.priceNote ?? 'Sample prices until TheRundown is connected.'}</Note>
         </>
       )}
     </Sheet>
@@ -209,6 +213,8 @@ export function SearchSheet(p: SearchSheetProps) {
 type GameTab = 'popular' | 'lines' | 'props';
 
 export interface GameScreenProps extends CardContext, TabChrome {
+  /** Where the prices come from, under the list. Default: the sample board's note. */
+  priceNote?: string;
   game: Game;
   personOf: (id: string) => Person;
   tab?: GameTab;
@@ -231,7 +237,7 @@ export function GameScreen(p: GameScreenProps) {
       bottom={<TabBottom tab="board" pool={p.pool} card={p.card} chrome={p} personOf={p.personOf} />}
     >
       {shown.map((m) => <MarketBlock key={m.id} market={m} isBlocked={blocked(m)} onPick={(s) => p.onPick?.({ game: g, market: m, selection: s })} />)}
-      <Note>{g.fanduelUrl ? 'On FanDuel.' : 'No FanDuel game link yet.'} Prices are sample. {rulesLine(p)}.</Note>
+      <Note>{g.fanduelUrl ? 'On FanDuel.' : 'No FanDuel game link yet.'} {p.priceNote ?? 'Prices are sample.'} {rulesLine(p)}.</Note>
     </Screen>
   );
 }

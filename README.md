@@ -18,6 +18,7 @@ pnpm exec vite --port 5345 --host   # same, reachable from a phone on the same W
 pnpm test         # odds maths, card rules, search
 node scripts/fetch-logos.mjs      # NFL + NHL team logos into public/teams/ (not in git)
 node scripts/fetch-rosters.mjs    # NFL + NHL rosters + headshots via Firecrawl (~64 credits once; needs FIRECRAWL_API_KEY in ../.env)
+node scripts/upload-assets.mjs    # logos, headshots (shrunk to 260 px) + player index → Supabase Storage `assets` for the live site (--dry-run first; needs SUPABASE_SECRET_KEY in ../.env)
 pnpm typecheck
 ```
 

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
 import { canAdd, canPublish } from '../domain/rules';
 import { ACCOUNTS, CARDS, HISTORY, ME, NOW, PEOPLE, POOLS, TODAY, personById } from '../fixtures/pools';
+import { GAMES } from '../fixtures/games';
 import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 
@@ -250,6 +251,10 @@ export function useProtoStore() {
     message,
     /** The sample prototype: made-up friends, a demo clock, a control panel. The real app says false. */
     demo: true,
+    /** The board: the sample Sunday here; FanDuel via TheRundown in the real app. */
+    games: GAMES,
+    /** Where prices come from, for the line under the board (undefined: the sample note). */
+    priceNote: undefined as string | undefined,
     /** Loaded and ready to show (the real app waits for Clerk and Supabase). */
     ready: true,
     /** Signed in but no profile yet (the real app: verified a number, never finished the profile). */

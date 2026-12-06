@@ -18,7 +18,6 @@ import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import type { Sport } from '../domain/types';
 import { pickOf, roleOf } from '../domain/rules';
 import { parseLink, type LinkTarget } from '../domain/invite';
-import { GAMES } from '../fixtures/games';
 import { DEFAULT_RULES } from '../fixtures/pools';
 import { PhoneFrame, Sheet, type NavKey } from '../components/chrome';
 import { CardScreen } from '../screens/CardScreen';
@@ -176,6 +175,8 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
     else copy(`${text}`);
   };
 
+  // A game that has dropped off the board (started, or FanDuel took it down) just closes.
+  const openGame = top?.kind === 'game' ? store.games.find((x) => x.id === top.gameId) : undefined;
   let screen: React.ReactNode;
   if (!store.ready) {
     screen = <LoadingScreen />;
@@ -268,11 +269,10 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (store.noGroup && top?.kind !== 'create' && top?.kind !== 'join' && top?.kind !== 'profile' && top?.kind !== 'editProfile') {
     // ---- Signed in, in no group yet: start one or join with a code.
     screen = <NoGroupScreen name={me.name} onCreate={() => push({ kind: 'create' })} onJoin={() => { setJoinCode(''); push({ kind: 'join' }); }} onProfile={() => push({ kind: 'profile', personId: s.me })} />;
-  } else if (top?.kind === 'game') {
-    const g = GAMES.find((x) => x.id === top.gameId)!;
-    screen = <GameScreen {...ctx} {...chrome} personOf={personOf} game={g} onBack={pop} onPick={setPicked} />;
+  } else if (openGame) {
+    screen = <GameScreen {...ctx} {...chrome} personOf={personOf} game={openGame} priceNote={store.priceNote} onBack={pop} onPick={setPicked} />;
   } else if (top?.kind === 'place') {
-    screen = <PlaceScreen card={card} pool={pool} me={s.me} games={GAMES} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => setToast(`Sample link. Live, this opens FanDuel: ${url.split('/').pop()}`)} />;
+    screen = <PlaceScreen card={card} pool={pool} me={s.me} games={store.games} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => (store.demo ? setToast(`Sample link. Live, this opens FanDuel: ${url.split('/').pop()}`) : window.open(url, '_blank', 'noopener'))} />;
   } else if (top?.kind === 'rules') {
     screen = <RulesScreen rules={pool.rules} poolName={pool.name} onBack={pop} onSave={(r) => { actions.saveRules(r); pop(); setToast('Rules saved'); }} />;
   } else if (top?.kind === 'create') {
@@ -316,7 +316,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
       />
     );
   } else if (tab === 'board') {
-    screen = <BoardScreen {...ctx} {...chrome} games={GAMES} personOf={personOf} sport={sport} onSport={setSport} onOpenGame={(g) => push({ kind: 'game', gameId: g.id })} onPick={setPicked} onSearch={openSearch} />;
+    screen = <BoardScreen {...ctx} {...chrome} games={store.games} priceNote={store.priceNote} personOf={personOf} sport={sport} onSport={setSport} onOpenGame={(g) => push({ kind: 'game', gameId: g.id })} onPick={setPicked} onSearch={openSearch} />;
   } else if (tab === 'bets') {
     screen = <BetsScreen {...chrome} pool={pool} today={card} history={history} me={s.me} personOf={personOf} />;
   } else if (tab === 'record') {
@@ -328,7 +328,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
       <CardScreen
         {...chrome}
         {...ctx}
-        games={GAMES}
+        games={store.games}
         personOf={personOf}
         live={live}
         onAdd={() => openSearch()}
@@ -354,7 +354,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
 
   const overlays = (
     <>
-      <SearchSheet key={`${searchOpen}-${searchQuery}`} {...ctx} open={searchOpen} games={GAMES} query={searchQuery} onClose={() => setSearchOpen(false)} onPick={setPicked} onOpenGame={(g) => { setSearchOpen(false); setTab('board'); setStack([{ kind: 'game', gameId: g.id }]); }} />
+      <SearchSheet key={`${searchOpen}-${searchQuery}`} {...ctx} open={searchOpen} games={store.games} priceNote={store.priceNote} query={searchQuery} onClose={() => setSearchOpen(false)} onPick={setPicked} onOpenGame={(g) => { setSearchOpen(false); setTab('board'); setStack([{ kind: 'game', gameId: g.id }]); }} />
       <AddPickSheet
         {...ctx}
         picked={picked}

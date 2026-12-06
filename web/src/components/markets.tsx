@@ -40,10 +40,17 @@ export function SearchField({ value, onChange, placeholder = 'Search teams, play
   );
 }
 
-/** Team colours and logo files we hold, by `${sport}:${abbr}` (src/data/teams-*.json; logos in public/teams/). */
+/**
+ * Where logos come from: public/teams/ on this machine; Supabase Storage on the deployed site, where
+ * scripts/upload-assets.mjs puts them (they aren't kept in git).
+ */
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const LOGOS = import.meta.env.PROD && SUPABASE_URL ? `${SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/assets/teams` : '/teams';
+
+/** Team colours and logos, by `${sport}:${abbr}` (src/data/teams-*.json). */
 const TEAMS: Record<string, { color: string; logo: string }> = Object.fromEntries(
   ([['NFL', nflTeams], ['NHL', nhlTeams]] as const).flatMap(([sport, data]) =>
-    data.teams.map((t) => [`${sport}:${t.abbr}`, { color: t.color, logo: `/teams/${sport.toLowerCase()}/${t.abbr}.png` }]),
+    data.teams.map((t) => [`${sport}:${t.abbr}`, { color: t.color, logo: `${LOGOS}/${sport.toLowerCase()}/${t.abbr}.png` }]),
   ),
 );
 
