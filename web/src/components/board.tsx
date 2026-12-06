@@ -17,13 +17,13 @@ import { PlayerAvatar } from './players';
 export type PickFn = (game: Game, market: Market, selection: Selection) => void;
 export type BlockedFn = (game: Game, market: Market, selection: Selection) => boolean;
 
-const BOX = 78;
+const BOX = 62;
 
 /** SPREAD · MONEY · TOTAL over the price columns. */
 export function ColumnHeads() {
   return (
     <Stack direction="row" spacing={0.75} sx={{ px: 2, pt: 1, pb: 1.25, justifyContent: 'flex-end', borderBottom: 1, borderColor: 'divider' }}>
-      {['Spread', 'Money', 'Total'].map((h) => <Caps key={h} sx={{ width: BOX, textAlign: 'center', fontSize: 13 }}>{h}</Caps>)}
+      {['Spread', 'Money', 'Total'].map((h) => <Caps key={h} sx={{ width: BOX, textAlign: 'center', fontSize: 11 }}>{h}</Caps>)}
     </Stack>
   );
 }
@@ -34,7 +34,7 @@ function sideOf(market: Market | undefined, suffix: string) {
 
 /** One price box, or an empty slot when the market isn't offered (soccer has no spread here). */
 function Slot({ game, market, sel, label, onPick, isBlocked }: { game: Game; market?: Market; sel?: Selection; label?: string; onPick?: PickFn; isBlocked?: BlockedFn }) {
-  if (!market || !sel) return <Box sx={{ width: BOX, minHeight: 52, borderRadius: 2, bgcolor: 'background.subtle', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>—</Box>;
+  if (!market || !sel) return <Box sx={{ width: BOX, minHeight: 44, borderRadius: '5px', bgcolor: 'background.subtle', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>—</Box>;
   return (
     <Box sx={{ width: BOX }}>
       <PriceButton label={label} price={sel.price} closed={sel.closed} blocked={isBlocked?.(game, market, sel)} onClick={() => onPick?.(game, market, sel)} fullWidth minWidth={BOX} />
@@ -57,8 +57,8 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
     return (
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
         <Stack direction="row" spacing={1.25} sx={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-          <TeamMark team={t} size={34} sport={game.sport} />
-          <Typography noWrap sx={{ fontSize: 17 }}>{t.name}</Typography>
+          <TeamMark team={t} size={28} sport={game.sport} />
+          <Typography noWrap sx={{ fontSize: 15 }}>{t.name}</Typography>
         </Stack>
         <Slot game={game} market={spread} sel={sp} label={lineOf(sp)} onPick={onPick} isBlocked={isBlocked} />
         <Slot game={game} market={ml} sel={m} onPick={onPick} isBlocked={isBlocked} />
@@ -67,17 +67,17 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
     );
   };
   return (
-    <Box sx={{ px: 2, py: 1.75, borderBottom: 1, borderColor: 'divider', opacity: started ? 0.5 : 1 }}>
+    <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', opacity: started ? 0.5 : 1 }}>
       <ButtonBase onClick={onOpen} sx={{ display: 'flex', justifyContent: 'flex-start', minHeight: 32, borderRadius: 1, color: 'primary.dark', gap: 0.25 }}>
-        <Typography sx={{ fontSize: 18, color: 'inherit' }} noWrap>{game.away.abbr} {game.away.name} @ {game.home.abbr} {game.home.name}</Typography>
-        <ChevronRightRounded sx={{ fontSize: 22 }} />
+        <Typography sx={{ fontSize: 15.5, color: 'inherit' }} noWrap>{game.away.abbr} {game.away.name} @ {game.home.abbr} {game.home.name}</Typography>
+        <ChevronRightRounded sx={{ fontSize: 20 }} />
       </ButtonBase>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.25 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
         <Box component="span" sx={{ px: 0.75, borderRadius: 0.75, border: 1.5, borderColor: 'navy.main', bgcolor: 'navy.main', color: 'accent.main', fontSize: 11.5, fontWeight: 800, fontStyle: 'italic', lineHeight: '18px' }}>{sportShort(game.sport)}</Box>
         <Caps>{started ? 'Started' : `${fmtTime(game.startsAt).replace(' ', '')} ET`}</Caps>
         {!game.fanduelUrl && <Caps sx={{ color: 'text.disabled' }}>· No FanDuel link</Caps>}
       </Stack>
-      <Stack spacing={1}>
+      <Stack spacing={0.75}>
         {team('a')}
         {team('h')}
       </Stack>
@@ -115,15 +115,15 @@ export function PropLines({ game, market, onPick, isBlocked }: { game: Game; mar
   const two = market.selections.length === 2;
   return (
     <Stack direction="row" spacing={1.25} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-      <PlayerAvatar name={market.player ?? market.name} sport={game.sport} size={44} teams={[game.away.abbr, game.home.abbr]} />
+      <PlayerAvatar name={market.player ?? market.name} sport={game.sport} size={34} teams={[game.away.abbr, game.home.abbr]} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 16.5, fontWeight: 600, lineHeight: 1.25 }}>{market.player ?? market.name}</Typography>
+        <Typography sx={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{market.player ?? market.name}</Typography>
         <Caps sx={{ display: 'block' }}>{market.name} · {game.away.abbr} @ {game.home.abbr}</Caps>
       </Box>
       {two
         ? market.selections.map((s) => (
-            <Box key={s.id} sx={{ width: 74 }}>
-              <PriceButton label={`${s.short.split(' ').pop()?.startsWith('o') ? 'O' : 'U'} ${s.short.split(' ').pop()?.slice(1)}`} price={s.price} closed={s.closed} blocked={isBlocked?.(game, market, s)} onClick={() => onPick?.(game, market, s)} fullWidth minWidth={74} />
+            <Box key={s.id} sx={{ width: 60 }}>
+              <PriceButton label={`${s.short.split(' ').pop()?.startsWith('o') ? 'O' : 'U'} ${s.short.split(' ').pop()?.slice(1)}`} price={s.price} closed={s.closed} blocked={isBlocked?.(game, market, s)} onClick={() => onPick?.(game, market, s)} fullWidth minWidth={60} />
             </Box>
           ))
         : null}

@@ -90,7 +90,7 @@ export const TOKENS = {
 const t = TOKENS;
 
 const base = createTheme({
-  shape: { borderRadius: 8 },
+  shape: { borderRadius: 6 }, // FanDuel-tight corners (was 8)
   typography: {
     fontFamily: SYSTEM,
     h4: { fontWeight: 700, letterSpacing: '-0.01em' },
@@ -98,7 +98,7 @@ const base = createTheme({
     h6: { fontWeight: 600, fontSize: 18 },
     subtitle1: { fontWeight: 600, fontSize: 17 },
     subtitle2: { fontWeight: 600, fontSize: 15 },
-    body1: { fontSize: 16, lineHeight: 1.4 },
+    body1: { fontSize: 15, lineHeight: 1.4 },
     body2: { fontSize: 14, lineHeight: 1.4 },
     caption: { fontSize: 12.5 },
     mono: { fontFamily: SYSTEM, fontVariantNumeric: 'tabular-nums', fontWeight: 600 },
@@ -129,12 +129,12 @@ export const lightTheme = createTheme(base, {
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 600, fontSize: 16, borderRadius: 8, minHeight: 44 },
+        root: { textTransform: 'none', fontWeight: 600, fontSize: 15.5, borderRadius: 6, minHeight: 44 },
         // Untitled UI's "secondary" button, as Courtview uses it: white, grey border, dark text.
         outlined: { borderColor: t.border, color: t.text, backgroundColor: '#fff', '&:hover': { backgroundColor: t.subtle, borderColor: t.border } },
       },
     },
-    MuiIconButton: { styleOverrides: { root: { borderRadius: 8 } } },
+    MuiIconButton: { styleOverrides: { root: { borderRadius: 6 } } },
     MuiSwitch: {
       styleOverrides: {
         switchBase: { '&.Mui-checked + .MuiSwitch-track': { backgroundColor: t.primary, opacity: 1 } },

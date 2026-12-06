@@ -74,13 +74,13 @@ export function ClosedPrice({ value }: { value: number }) {
  * the sheet can say why). `closed`: see ClosedPrice. `moved`: FanDuel's red border + ▼ when a
  * price just got worse.
  */
-export function PriceButton({ label, price, onClick, selected = false, blocked = false, closed = false, fullWidth = false, moved = false, minWidth = 64 }: {
+export function PriceButton({ label, price, onClick, selected = false, blocked = false, closed = false, fullWidth = false, moved = false, minWidth = 58 }: {
   label?: string; price: number; onClick?: () => void; selected?: boolean; blocked?: boolean; closed?: boolean; fullWidth?: boolean; moved?: boolean; minWidth?: number;
 }) {
   if (closed) {
     return (
-      <Stack sx={{ minHeight: 52, minWidth, flex: fullWidth ? 1 : undefined, alignItems: 'center', justifyContent: 'center', px: 1, borderRadius: 2, bgcolor: 'background.subtle' }}>
-        {label && <Typography sx={{ fontSize: 13, color: 'text.disabled' }} noWrap>{label}</Typography>}
+      <Stack sx={{ minHeight: 44, minWidth, flex: fullWidth ? 1 : undefined, alignItems: 'center', justifyContent: 'center', px: 0.75, borderRadius: '5px', bgcolor: 'background.subtle' }}>
+        {label && <Typography sx={{ fontSize: 12, color: 'text.disabled' }} noWrap>{label}</Typography>}
         <ClosedPrice value={price} />
       </Stack>
     );
@@ -91,14 +91,14 @@ export function PriceButton({ label, price, onClick, selected = false, blocked =
       aria-pressed={selected}
       aria-label={`${label ?? ''} ${fmtPrice(price)}${blocked ? ', not allowed on this card' : ''}`.trim()}
       sx={{
-        position: 'relative', minHeight: 52, minWidth, flex: fullWidth ? 1 : undefined, px: 1, py: 0.5, borderRadius: 2, flexDirection: 'column', gap: 0,
-        border: selected ? 2 : 1.5, borderColor: moved ? 'loss.main' : blocked ? 'divider' : 'primary.dark', bgcolor: selected ? 'primary.light' : 'background.default',
+        position: 'relative', minHeight: 44, minWidth, flex: fullWidth ? 1 : undefined, px: 0.75, py: 0.25, borderRadius: '5px', flexDirection: 'column', gap: 0,
+        border: selected ? 2 : 1, borderColor: moved ? 'loss.main' : blocked ? 'divider' : 'primary.dark', bgcolor: selected ? 'primary.light' : 'background.default',
         opacity: blocked ? 0.45 : 1,
       }}
     >
       {moved && <Box aria-hidden sx={{ position: 'absolute', top: 3, left: 5, width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: (t) => `7px solid ${t.palette.loss.main}` }} />}
-      {label && <Typography sx={{ fontSize: 15, color: 'text.primary', maxWidth: '100%', lineHeight: 1.2 }} noWrap>{label}</Typography>}
-      <Typography sx={{ ...NUM, fontSize: 16.5, fontWeight: 700, lineHeight: 1.25, color: blocked ? 'text.secondary' : 'primary.dark' }}>{fmtPrice(price)}</Typography>
+      {label && <Typography sx={{ fontSize: 12.5, color: 'text.primary', maxWidth: '100%', lineHeight: 1.2 }} noWrap>{label}</Typography>}
+      <Typography sx={{ ...NUM, fontSize: 14, fontWeight: 700, lineHeight: 1.25, color: blocked ? 'text.secondary' : 'primary.dark' }}>{fmtPrice(price)}</Typography>
     </ButtonBase>
   );
 }

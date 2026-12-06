@@ -128,7 +128,7 @@ export function UnderlineTabs<T extends string>({ options, value, onChange, labe
   return (
     <Stack direction="row" sx={{ alignItems: 'stretch', borderBottom: 1, borderColor: 'divider', overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
       {onSearch && (
-        <ButtonBase aria-label="Search" onClick={onSearch} sx={{ width: 52, flexShrink: 0, color: 'text.secondary' }}><SearchRounded sx={{ fontSize: 26 }} /></ButtonBase>
+        <ButtonBase aria-label="Search" onClick={onSearch} sx={{ width: 48, flexShrink: 0, color: 'text.secondary' }}><SearchRounded sx={{ fontSize: 23 }} /></ButtonBase>
       )}
       <Box role="tablist" aria-label={label} sx={{ display: 'flex', flex: 1, gap: equal ? 0 : 2.5, px: equal || onSearch ? 0 : 2 }}>
         {options.map((o) => {
@@ -140,7 +140,7 @@ export function UnderlineTabs<T extends string>({ options, value, onChange, labe
               aria-selected={on}
               onClick={() => onChange?.(o.key)}
               sx={{
-                flex: equal ? 1 : undefined, flexShrink: 0, minHeight: 50, fontSize: 17, fontWeight: on ? 700 : 600, whiteSpace: 'nowrap',
+                flex: equal ? 1 : undefined, flexShrink: 0, minHeight: 44, fontSize: 15, fontWeight: on ? 700 : 600, whiteSpace: 'nowrap',
                 color: on ? 'primary.main' : equal ? 'primary.main' : 'navy.main',
                 boxShadow: on ? (th) => `inset 0 -3px 0 ${th.palette.primary.main}` : 'none',
               }}
@@ -161,7 +161,7 @@ export function Pills<T extends string>({ options, value, onChange, label }: { o
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <ButtonBase key={o.key} role="tab" aria-selected={on} onClick={() => onChange?.(o.key)} sx={{ flexShrink: 0, minHeight: 40, px: 2, borderRadius: 99, fontSize: 15.5, fontWeight: 700, bgcolor: on ? 'primary.main' : 'background.panel', color: on ? '#fff' : 'navy.main' }}>
+          <ButtonBase key={o.key} role="tab" aria-selected={on} onClick={() => onChange?.(o.key)} sx={{ flexShrink: 0, minHeight: 34, px: 1.75, borderRadius: 99, fontSize: 14, fontWeight: 700, bgcolor: on ? 'primary.main' : 'background.panel', color: on ? '#fff' : 'navy.main' }}>
             {o.label}
           </ButtonBase>
         );

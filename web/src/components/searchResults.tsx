@@ -66,7 +66,7 @@ function Row({ icon, text, query, onClick, onRemove }: { icon: ReactNode; text: 
     <Stack direction="row" sx={{ alignItems: 'center', pr: onRemove ? 1 : 0 }}>
       <ButtonBase onClick={onClick} aria-label={text} sx={{ display: 'flex', flex: 1, minWidth: 0, justifyContent: 'flex-start', gap: 2, px: 2.5, minHeight: 56, textAlign: 'left' }}>
         {icon}
-        <Typography noWrap sx={{ fontSize: 17 }}><Highlight text={text} query={query} /></Typography>
+        <Typography noWrap sx={{ fontSize: 16 }}><Highlight text={text} query={query} /></Typography>
       </ButtonBase>
       {onRemove && <ButtonBase aria-label={`Remove ${text}`} onClick={onRemove} sx={{ width: 44, height: 44, borderRadius: '50%', color: 'text.secondary' }}><CloseRounded sx={{ fontSize: 20 }} /></ButtonBase>}
     </Stack>
@@ -74,7 +74,7 @@ function Row({ icon, text, query, onClick, onRemove }: { icon: ReactNode; text: 
 }
 
 const glass = <SearchRounded sx={{ fontSize: 26, color: 'text.primary' }} />;
-const Head = ({ children }: { children: ReactNode }) => <Typography sx={{ px: 2.5, pt: 2, pb: 0.5, fontSize: 15, fontWeight: 700 }}>{children}</Typography>;
+const Head = ({ children }: { children: ReactNode }) => <Typography sx={{ px: 2.5, pt: 2, pb: 0.5, fontSize: 14, fontWeight: 700 }}>{children}</Typography>;
 
 /** "Luka Doncic · Points" reads as FanDuel's "Luka Doncic Points". */
 const plain = (label: string) => label.replace(' · ', ' ');
@@ -141,9 +141,9 @@ function Footer({ game, onMore }: { game: Game; onMore?: () => void }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, pt: 1, pb: 1.75 }}>
       <LeagueBadge sport={game.sport} />
-      <Caps sx={{ flex: 1, fontSize: 13.5, color: 'text.primary' }}>{footTime(game)}</Caps>
+      <Caps sx={{ flex: 1, fontSize: 11.5, color: 'text.primary' }}>{footTime(game)}</Caps>
       {onMore && (
-        <ButtonBase onClick={onMore} sx={{ minHeight: 36, gap: 0.25, fontSize: 16, color: 'primary.main', borderRadius: 1 }}>More wagers<ChevronRightRounded sx={{ fontSize: 20 }} /></ButtonBase>
+        <ButtonBase onClick={onMore} sx={{ minHeight: 36, gap: 0.25, fontSize: 14, color: 'primary.main', borderRadius: 1 }}>More wagers<ChevronRightRounded sx={{ fontSize: 18 }} /></ButtonBase>
       )}
     </Stack>
   );
@@ -153,8 +153,8 @@ function Footer({ game, onMore }: { game: Game; onMore?: () => void }) {
 function MarketHead({ title, columns }: { title: string; columns?: string[] }) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 1.5, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-      <Typography sx={{ flex: 1, fontSize: 16, fontWeight: 700 }}>{title}</Typography>
-      {columns?.map((c) => <Caps key={c} sx={{ width: 84, ml: 1, textAlign: 'center', fontSize: 13.5 }}>{c}</Caps>)}
+      <Typography sx={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{title}</Typography>
+      {columns?.map((c) => <Caps key={c} sx={{ width: 60, ml: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
     </Stack>
   );
 }
@@ -162,20 +162,20 @@ function MarketHead({ title, columns }: { title: string; columns?: string[] }) {
 const avatarFor = (h: Hit) => {
   const who = h.selection.player ?? h.market.player;
   return who
-    ? <PlayerAvatar name={who} sport={h.game.sport} size={44} teams={[h.game.away.abbr, h.game.home.abbr]} />
-    : <TeamMark team={h.selection.side === 'home' ? h.game.home : h.game.away} size={40} sport={h.game.sport} />;
+    ? <PlayerAvatar name={who} sport={h.game.sport} size={32} teams={[h.game.away.abbr, h.game.home.abbr]} />
+    : <TeamMark team={h.selection.side === 'home' ? h.game.home : h.game.away} size={30} sport={h.game.sport} />;
 };
 
 /** A box with nothing to bet (FanDuel's "--"). */
-const EmptyBox = () => <Box sx={{ width: 84, minHeight: 52, ml: 1, borderRadius: 2, border: 1, borderColor: 'divider', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
+const EmptyBox = () => <Box sx={{ width: 60, minHeight: 44, ml: 1, borderRadius: '5px', border: 1, borderColor: 'divider', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
 
 interface MarketProps { hits: Hit[]; focusId?: string; isBlocked: IsBlocked; onPick: OnPick; onMore?: () => void }
 
 function priceFor({ h, focusId, isBlocked, onPick, label }: { h: Hit; focusId?: string; isBlocked: IsBlocked; onPick: OnPick; label?: string }) {
   return (
     <FocusButton focus={h.selection.id === focusId}>
-      <Box sx={{ width: 84, ml: 1, flexShrink: 0 }}>
-        <PriceButton label={label} price={h.selection.price} closed={h.selection.closed} blocked={isBlocked(h)} selected={h.selection.id === focusId} onClick={() => onPick(h)} minWidth={84} fullWidth />
+      <Box sx={{ width: 60, ml: 1, flexShrink: 0 }}>
+        <PriceButton label={label} price={h.selection.price} closed={h.selection.closed} blocked={isBlocked(h)} selected={h.selection.id === focusId} onClick={() => onPick(h)} minWidth={60} fullWidth />
       </Box>
     </FocusButton>
   );
@@ -191,7 +191,7 @@ function OverUnderMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketPro
       {[...hits].sort(byLine).map((h) => (
         <Stack key={h.selection.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 17 }}>{who} {h.selection.side === 'under' ? 'Under' : 'Over'}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14.5 }}>{who} {h.selection.side === 'under' ? 'Under' : 'Over'}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick, label: `${h.selection.side === 'under' ? 'U' : 'O'} ${h.selection.line}` })}
         </Stack>
       ))}
@@ -214,14 +214,14 @@ function AltMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketProps) {
       {shown.map((h) => (
         <Stack key={h.selection.id} direction="row" sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 17, ml: 1.5, fontVariantNumeric: 'tabular-nums' }}>{h.selection.line}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14.5, ml: 1.5, fontVariantNumeric: 'tabular-nums' }}>{h.selection.line}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick })}
           <EmptyBox />
         </Stack>
       ))}
       <Footer game={rows[0].game} onMore={onMore} />
       {rows.length > LADDER_ROWS && (
-        <ButtonBase onClick={() => setAll((x) => !x)} sx={{ display: 'flex', width: '100%', minHeight: 52, borderTop: 1, borderColor: 'divider', fontSize: 17, color: 'primary.main' }}>{all ? 'Show less' : 'Show all'}</ButtonBase>
+        <ButtonBase onClick={() => setAll((x) => !x)} sx={{ display: 'flex', width: '100%', minHeight: 44, borderTop: 1, borderColor: 'divider', fontSize: 14.5, color: 'primary.main' }}>{all ? 'Show less' : 'Show all'}</ButtonBase>
       )}
     </Box>
   );
@@ -236,7 +236,7 @@ function ListMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketProps) {
       {[...hits].sort(byLine).map((h) => (
         <Stack key={h.selection.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 17 }}>{h.selection.player ?? h.selection.label}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14.5 }}>{h.selection.player ?? h.selection.label}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick })}
         </Stack>
       ))}
@@ -272,8 +272,8 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
     return (
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
         <Stack direction="row" spacing={1} sx={{ width: 150, flexShrink: 0, alignItems: 'center', minWidth: 0 }}>
-          <TeamMark team={t} size={34} sport={game.sport} />
-          <Typography noWrap sx={{ fontSize: 16.5, color: 'primary.dark' }}>{t.abbr} {t.name}</Typography>
+          <TeamMark team={t} size={28} sport={game.sport} />
+          <Typography noWrap sx={{ fontSize: 14.5, color: 'primary.dark' }}>{t.abbr} {t.name}</Typography>
         </Stack>
         {box(spread, sp, sp ? sp.short.split(' ').pop() : undefined)}
         {box(ml, mo)}
@@ -284,8 +284,8 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
   return (
     <Box>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', px: 2, py: 1.5, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography sx={{ width: 150, fontSize: 16, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
-        {['Spread', 'Money', 'Total'].map((c) => <Caps key={c} sx={{ flex: 1, textAlign: 'center', fontSize: 13.5 }}>{c}</Caps>)}
+        <Typography sx={{ width: 150, fontSize: 13.5, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
+        {['Spread', 'Money', 'Total'].map((c) => <Caps key={c} sx={{ flex: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
       </Stack>
       <Stack spacing={0.5} sx={{ px: 2, pt: 1.5 }}>
         {side('a')}
@@ -339,7 +339,7 @@ export function FanDuelResults({ hits, focusId, isBlocked, onPick, onOpenGame, e
       {leagues.map((sport) => (
         <Box key={sport}>
           <Box sx={{ mx: 0.5, mt: 0.5, px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-            <Typography sx={{ fontSize: 19, fontWeight: 700, color: 'primary.dark' }}>{LEAGUE[sport]}</Typography>
+            <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{LEAGUE[sport]}</Typography>
           </Box>
           <Box sx={{ height: 14, bgcolor: 'background.panel', mt: 1.5, borderTop: 1, borderColor: 'divider' }} />
           {slice.filter((x) => x.game.sport === sport).map(({ game, markets }) => {
@@ -350,8 +350,8 @@ export function FanDuelResults({ hits, focusId, isBlocked, onPick, onOpenGame, e
               <Box key={game.id} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider', mb: 1.5 }}>
                 <ButtonBase onClick={() => toggle(game.id)} aria-expanded={open} sx={{ display: 'flex', width: '100%', px: 2, py: 1.75, gap: 1, textAlign: 'left', alignItems: 'center' }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>{fullName(game, game.away)} @ {fullName(game, game.home)}</Typography>
-                    <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 0.25 }}>{sub(game)}</Typography>
+                    <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{fullName(game, game.away)} @ {fullName(game, game.home)}</Typography>
+                    <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{sub(game)}</Typography>
                   </Box>
                   {open ? <KeyboardArrowUpRounded sx={{ color: 'primary.main' }} /> : <KeyboardArrowDownRounded sx={{ color: 'primary.main' }} />}
                 </ButtonBase>
@@ -372,9 +372,9 @@ export function FanDuelResults({ hits, focusId, isBlocked, onPick, onOpenGame, e
       ))}
       {pages > 1 && (
         <Stack direction="row" sx={{ alignItems: 'center', px: 1, py: 1.5 }}>
-          <ButtonBase disabled={at === 0} onClick={() => setPage(at - 1)} sx={{ minHeight: 44, px: 1, gap: 0.5, fontSize: 17, color: at === 0 ? 'text.disabled' : 'primary.main' }}><ChevronLeftRounded />Prev</ButtonBase>
-          <Typography sx={{ flex: 1, textAlign: 'center', fontSize: 17 }}><b>{at + 1}</b> of {pages}</Typography>
-          <ButtonBase disabled={at >= pages - 1} onClick={() => setPage(at + 1)} sx={{ minHeight: 44, px: 1, gap: 0.5, fontSize: 17, color: at >= pages - 1 ? 'text.disabled' : 'primary.main' }}>Next<ChevronRightRounded /></ButtonBase>
+          <ButtonBase disabled={at === 0} onClick={() => setPage(at - 1)} sx={{ minHeight: 44, px: 1, gap: 0.5, fontSize: 15, color: at === 0 ? 'text.disabled' : 'primary.main' }}><ChevronLeftRounded />Prev</ButtonBase>
+          <Typography sx={{ flex: 1, textAlign: 'center', fontSize: 15 }}><b>{at + 1}</b> of {pages}</Typography>
+          <ButtonBase disabled={at >= pages - 1} onClick={() => setPage(at + 1)} sx={{ minHeight: 44, px: 1, gap: 0.5, fontSize: 15, color: at >= pages - 1 ? 'text.disabled' : 'primary.main' }}>Next<ChevronRightRounded /></ButtonBase>
         </Stack>
       )}
     </Box>
