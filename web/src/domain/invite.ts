@@ -7,12 +7,12 @@
  *
  * Sent from the inviter's own phone (Messages, WhatsApp, copy) — the app never texts people
  * on its own, so there's no SMS cost and no third party holding friends' numbers.
- * SITE is a placeholder until there's a real domain.
+ * SITE is the app's address (prop-pool.com); Vercel sends /j/… and /c/… to the app, which opens the invite.
  */
 import type { Card, Person, Pool } from './types';
 import { fmtPrice, parlayAmerican } from './odds';
 
-export const SITE = 'https://proppool.app';
+export const SITE = 'https://prop-pool.com';
 
 export const inviteUrl = (code: string, fromHandle?: string) => `${SITE}/j/${code}${fromHandle ? `?from=${encodeURIComponent(fromHandle)}` : ''}`;
 export const cardUrl = (cardId: string, fromHandle?: string) => `${SITE}/c/${cardId}${fromHandle ? `?from=${encodeURIComponent(fromHandle)}` : ''}`;

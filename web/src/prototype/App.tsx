@@ -127,13 +127,15 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // A shared link opened on this device (#/j/CODE?from=handle or #/c/CARD?from=handle).
-  const [link, setLink] = useState<LinkTarget | null>(() => parseLink(window.location.hash));
+  // A shared link: prop-pool.com/j/CODE?from=… (or the prototype's #/j/CODE form).
+  const linkHere = () => parseLink(window.location.pathname + window.location.search) ?? parseLink(window.location.hash);
+  const [link, setLink] = useState<LinkTarget | null>(linkHere);
 
   useEffect(() => setStack([]), [s.poolId]);
   useEffect(() => { if (store.needsProfile && auth !== 'setup') { setDraft(emptyDraft()); setSetupStep(0); setAuth('setup'); } }, [store.needsProfile, auth]);
   useEffect(() => { if (message) setToast(message.text); }, [message]);
   useEffect(() => {
-    const on = () => setLink(parseLink(window.location.hash));
+    const on = () => setLink(linkHere());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -147,7 +149,8 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const chrome = { onNav: (k: NavKey) => { setTab(k); setStack([]); }, onSwitchPool: () => setSwitcher(true), onInbox: () => push({ kind: 'profile', personId: s.me }), unread };
   const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); setToast('Copied'); };
   const openSearch = (q = '') => { setSearchQuery(q); setSearchOpen(true); };
-  const clearLink = () => { setLink(null); if (window.location.hash) window.history.replaceState(null, '', window.location.pathname); };
+  // Back to the plain address once a link is used (keeping ?live on this Mac).
+  const clearLink = () => { setLink(null); window.history.replaceState(null, '', new URLSearchParams(window.location.search).has('live') ? '/?live' : '/'); };
   const myPools = s.pools.filter((p) => p.members.some((m) => m.personId === s.me));
   const settledOf = (poolId: string) => [...(s.cards[poolId]?.status === 'settled' ? [s.cards[poolId]] : []), ...(s.history[poolId] ?? [])];
   const history = s.history[pool.id] ?? [];

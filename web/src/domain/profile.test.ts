@@ -37,14 +37,14 @@ describe('profile', () => {
 
 describe('invite links', () => {
   it('builds and reads invite and card links', () => {
-    expect(inviteUrl('SWEAT6', 'alex')).toBe('https://proppool.app/j/SWEAT6?from=alex');
-    expect(parseLink('https://proppool.app/j/sweat6?from=alex')).toEqual({ kind: 'join', code: 'SWEAT6', from: 'alex' });
+    expect(inviteUrl('SWEAT6', 'alex')).toBe('https://prop-pool.com/j/SWEAT6?from=alex');
+    expect(parseLink('https://prop-pool.com/j/sweat6?from=alex')).toEqual({ kind: 'join', code: 'SWEAT6', from: 'alex' });
     expect(parseLink('#/j/DEGEN7')).toEqual({ kind: 'join', code: 'DEGEN7', from: undefined });
     expect(parseLink('/c/c-filling?from=mbell')).toEqual({ kind: 'card', cardId: 'c-filling', from: 'mbell' });
-    expect(parseLink('https://proppool.app/about')).toBeNull();
+    expect(parseLink('https://prop-pool.com/about')).toBeNull();
   });
   it('writes the text message', () => {
-    expect(inviteMessage(POOLS[0], personById('alex'))).toBe('Alex wants you in Sunday Sweat on Prop Pool: everyone adds a pick to one card and we track who hits. Join: https://proppool.app/j/SWEAT6?from=alex');
-    expect(cardMessage(CARDS.filling, POOLS[0], personById('marcus'))).toMatch(/^Sunday Sweat’s card: 3 legs from 3 of us, \+\d+ if it all hits\. Add yours: https:\/\/proppool\.app\/c\/c-filling\?from=mbell$/);
+    expect(inviteMessage(POOLS[0], personById('alex'))).toBe('Alex wants you in Sunday Sweat on Prop Pool: everyone adds a pick to one card and we track who hits. Join: https://prop-pool.com/j/SWEAT6?from=alex');
+    expect(cardMessage(CARDS.filling, POOLS[0], personById('marcus'))).toMatch(/^Sunday Sweat’s card: 3 legs from 3 of us, \+\d+ if it all hits\. Add yours: https:\/\/prop-pool\.com\/c\/c-filling\?from=mbell$/);
   });
 });
