@@ -5,7 +5,7 @@
  */
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { PoolScreen } from './PoolScreens';
+import { PoolScreen, RulesScreen } from './PoolScreens';
 import { CardScreen } from './CardScreen';
 import { NewCardSheet } from '../components/cards';
 import { CARDS, ME, personById } from '../fixtures/pools';
@@ -60,6 +60,10 @@ export const NewCard: S = {
 export const NewCardOwnRules: S = {
   name: 'New card · its own rules',
   render: () => <><PoolScreen {...group} today={MAIN} cards={TODAY} moreCards={2} /><NewCardSheet open pool={pool} existing={TODAY} initialName="Longshots" initialCustom onClose={fn()} onCreate={fn()} /></>,
+};
+export const NewCardRules: S = {
+  name: 'New card · setting its own rules',
+  render: () => <RulesScreen forCard="Longshots" poolName={pool.name} rules={{ ...pool.rules, minPrice: 200, maxPrice: null }} onBack={fn()} onSave={fn()} />,
 };
 export const NewCardTaken: S = {
   name: 'New card · name already used today',

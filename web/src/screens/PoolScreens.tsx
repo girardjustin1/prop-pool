@@ -192,6 +192,8 @@ export interface RulesScreenProps {
   poolName?: string;
   /** Creating a new pool: the name field shows and the button says Create. */
   creating?: boolean;
+  /** Setting one card's own rules (concept, 12-06): its name. The group's rules don't change. */
+  forCard?: string;
   onBack?: () => void;
   onSave?: (rules: Rules, name: string) => void;
 }
@@ -205,8 +207,8 @@ export function RulesScreen(p: RulesScreenProps) {
   const valid = r.sports.length > 0 && r.marketTypes.length > 0 && r.maxLegs >= 2 && (!p.creating || name.trim().length > 1);
   return (
     <Screen
-      top={<AppHeader title={p.creating ? 'New pool' : 'Card rules'} subtitle={p.creating ? 'You’ll be its organizer' : p.poolName} onBack={p.onBack} />}
-      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!valid} onClick={() => p.onSave?.(r, name.trim())}>{p.creating ? 'Create pool' : 'Save rules'}</Button></ActionBar>}
+      top={<AppHeader title={p.creating ? 'New pool' : p.forCard ? `${p.forCard} rules` : 'Card rules'} subtitle={p.creating ? 'You’ll be its organizer' : p.forCard ? 'This card only; group rules stay' : p.poolName} onBack={p.onBack} />}
+      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!valid} onClick={() => p.onSave?.(r, name.trim())}>{p.creating ? 'Create pool' : p.forCard ? `Start ${p.forCard}` : 'Save rules'}</Button></ActionBar>}
     >
       {p.creating && (
         <Box sx={{ px: 2, pt: 2 }}>
