@@ -1,0 +1,248 @@
+{
+  "source": "ESPN team data via Firecrawl (espn-com sports-data/teams)",
+  "fetched": "2026-12-06",
+  "note": "Names, abbreviations, colours and logo addresses only. The logo images are the teams’ trademarks and are downloaded into public/teams/ (not kept in git).",
+  "league": "NBA",
+  "teams": [
+    {
+      "abbr": "ATL",
+      "espnId": "1",
+      "location": "Atlanta",
+      "name": "Hawks",
+      "color": "#C8102E",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png"
+    },
+    {
+      "abbr": "BOS",
+      "espnId": "2",
+      "location": "Boston",
+      "name": "Celtics",
+      "color": "#008348",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/bos.png"
+    },
+    {
+      "abbr": "BKN",
+      "espnId": "17",
+      "location": "Brooklyn",
+      "name": "Nets",
+      "color": "#000000",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png"
+    },
+    {
+      "abbr": "CHA",
+      "espnId": "30",
+      "location": "Charlotte",
+      "name": "Hornets",
+      "color": "#008CA8",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/cha.png"
+    },
+    {
+      "abbr": "CHI",
+      "espnId": "4",
+      "location": "Chicago",
+      "name": "Bulls",
+      "color": "#CE1141",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/chi.png"
+    },
+    {
+      "abbr": "CLE",
+      "espnId": "5",
+      "location": "Cleveland",
+      "name": "Cavaliers",
+      "color": "#860038",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/cle.png"
+    },
+    {
+      "abbr": "DAL",
+      "espnId": "6",
+      "location": "Dallas",
+      "name": "Mavericks",
+      "color": "#0064B1",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/dal.png"
+    },
+    {
+      "abbr": "DEN",
+      "espnId": "7",
+      "location": "Denver",
+      "name": "Nuggets",
+      "color": "#0E2240",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/den.png"
+    },
+    {
+      "abbr": "DET",
+      "espnId": "8",
+      "location": "Detroit",
+      "name": "Pistons",
+      "color": "#1D428A",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/det.png"
+    },
+    {
+      "abbr": "GS",
+      "espnId": "9",
+      "location": "Golden State",
+      "name": "Warriors",
+      "color": "#FDB927",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/gs.png"
+    },
+    {
+      "abbr": "HOU",
+      "espnId": "10",
+      "location": "Houston",
+      "name": "Rockets",
+      "color": "#CE0E2D",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/hou.png"
+    },
+    {
+      "abbr": "IND",
+      "espnId": "11",
+      "location": "Indiana",
+      "name": "Pacers",
+      "color": "#0C2340",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/ind.png"
+    },
+    {
+      "abbr": "LAC",
+      "espnId": "12",
+      "location": "LA",
+      "name": "Clippers",
+      "color": "#12173F",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/lac.png"
+    },
+    {
+      "abbr": "LAL",
+      "espnId": "13",
+      "location": "Los Angeles",
+      "name": "Lakers",
+      "color": "#552583",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/lal.png"
+    },
+    {
+      "abbr": "MEM",
+      "espnId": "29",
+      "location": "Memphis",
+      "name": "Grizzlies",
+      "color": "#5D76A9",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/mem.png"
+    },
+    {
+      "abbr": "MIA",
+      "espnId": "14",
+      "location": "Miami",
+      "name": "Heat",
+      "color": "#98002E",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/mia.png"
+    },
+    {
+      "abbr": "MIL",
+      "espnId": "15",
+      "location": "Milwaukee",
+      "name": "Bucks",
+      "color": "#00471B",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/mil.png"
+    },
+    {
+      "abbr": "MIN",
+      "espnId": "16",
+      "location": "Minnesota",
+      "name": "Timberwolves",
+      "color": "#266092",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/min.png"
+    },
+    {
+      "abbr": "NO",
+      "espnId": "3",
+      "location": "New Orleans",
+      "name": "Pelicans",
+      "color": "#0A2240",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/no.png"
+    },
+    {
+      "abbr": "NY",
+      "espnId": "18",
+      "location": "New York",
+      "name": "Knicks",
+      "color": "#1D428A",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/ny.png"
+    },
+    {
+      "abbr": "OKC",
+      "espnId": "25",
+      "location": "Oklahoma City",
+      "name": "Thunder",
+      "color": "#007AC1",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/okc.png"
+    },
+    {
+      "abbr": "ORL",
+      "espnId": "19",
+      "location": "Orlando",
+      "name": "Magic",
+      "color": "#0150B5",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/orl.png"
+    },
+    {
+      "abbr": "PHI",
+      "espnId": "20",
+      "location": "Philadelphia",
+      "name": "76ers",
+      "color": "#1D428A",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/phi.png"
+    },
+    {
+      "abbr": "PHX",
+      "espnId": "21",
+      "location": "Phoenix",
+      "name": "Suns",
+      "color": "#29127A",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/phx.png"
+    },
+    {
+      "abbr": "POR",
+      "espnId": "22",
+      "location": "Portland",
+      "name": "Trail Blazers",
+      "color": "#E03A3E",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/por.png"
+    },
+    {
+      "abbr": "SAC",
+      "espnId": "23",
+      "location": "Sacramento",
+      "name": "Kings",
+      "color": "#5A2D81",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/sac.png"
+    },
+    {
+      "abbr": "SA",
+      "espnId": "24",
+      "location": "San Antonio",
+      "name": "Spurs",
+      "color": "#000000",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png"
+    },
+    {
+      "abbr": "TOR",
+      "espnId": "28",
+      "location": "Toronto",
+      "name": "Raptors",
+      "color": "#D91244",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/tor.png"
+    },
+    {
+      "abbr": "UTAH",
+      "espnId": "26",
+      "location": "Utah",
+      "name": "Jazz",
+      "color": "#4E008E",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/utah.png"
+    },
+    {
+      "abbr": "WSH",
+      "espnId": "27",
+      "location": "Washington",
+      "name": "Wizards",
+      "color": "#E31837",
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/wsh.png"
+    }
+  ]
+}

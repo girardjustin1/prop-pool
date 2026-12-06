@@ -15,6 +15,7 @@ import { useState } from 'react';
 import type { Game, Market, Selection, Sport, Team } from '../domain/types';
 import nflTeams from '../data/teams-nfl.json';
 import nhlTeams from '../data/teams-nhl.json';
+import nbaTeams from '../data/teams-nba.json';
 import type { Hit } from '../domain/search';
 import { fmtKickoff, fmtTime } from '../domain/format';
 import { PriceButton, sportShort } from './bets';
@@ -49,13 +50,13 @@ const LOGOS = import.meta.env.PROD && SUPABASE_URL ? `${SUPABASE_URL.replace(/\/
 
 /** Team colours and logos, by `${sport}:${abbr}` (src/data/teams-*.json). */
 const TEAMS: Record<string, { color: string; logo: string }> = Object.fromEntries(
-  ([['NFL', nflTeams], ['NHL', nhlTeams]] as const).flatMap(([sport, data]) =>
+  ([['NFL', nflTeams], ['NHL', nhlTeams], ['NBA', nbaTeams]] as const).flatMap(([sport, data]) =>
     data.teams.map((t) => [`${sport}:${t.abbr}`, { color: t.color, logo: `${LOGOS}/${sport.toLowerCase()}/${t.abbr}.png` }]),
   ),
 );
 
 /**
- * A team mark. With a logo on file (NFL, NHL): the logo on a white circle, as FanDuel shows it.
+ * A team mark. With a logo on file (NFL, NHL, NBA): the logo on a white circle, as FanDuel shows it.
  * Otherwise, or if the file is missing (it isn't kept in git): the abbreviation on the team's colour (navy if unknown).
  */
 export function TeamMark({ team, size = 30, sport }: { team: Team; size?: number; sport?: Sport }) {

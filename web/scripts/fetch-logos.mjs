@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Downloads the NFL and NHL team logos named in src/data/teams-*.json into public/teams/<league>/<ABBR>.png.
+ * Downloads the NFL, NHL and NBA team logos named in src/data/teams-*.json into public/teams/<league>/<ABBR>.png.
  *
  *   node scripts/fetch-logos.mjs
  *
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fetched = 0, kept = 0, failed = 0;
-for (const league of ['nfl', 'nhl']) {
+for (const league of ['nfl', 'nhl', 'nba']) {
   const { teams } = JSON.parse(readFileSync(join(root, 'src/data', `teams-${league}.json`), 'utf8'));
   const dir = join(root, 'public/teams', league);
   mkdirSync(dir, { recursive: true });

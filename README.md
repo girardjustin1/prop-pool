@@ -16,8 +16,8 @@ pnpm prototype    # http://localhost:5345 — the clickable app with a control p
 pnpm exec vite --port 5345 --host   # same, reachable from a phone on the same Wi-Fi;
                                     # every open device shares one live card (web/live-server.ts)
 pnpm test         # odds maths, card rules, search
-node scripts/fetch-logos.mjs      # NFL + NHL team logos into public/teams/ (not in git)
-node scripts/fetch-rosters.mjs    # NFL + NHL rosters + headshots via Firecrawl (~64 credits once; needs FIRECRAWL_API_KEY in ../.env)
+node scripts/fetch-logos.mjs      # NFL + NHL + NBA team logos into public/teams/ (not in git)
+node scripts/fetch-rosters.mjs    # NFL + NHL + NBA rosters + headshots via Firecrawl (~94 credits once; needs FIRECRAWL_API_KEY in ../.env)
 node scripts/upload-assets.mjs    # logos, headshots (shrunk to 260 px) + player index → Supabase Storage `assets` for the live site (--dry-run first; needs SUPABASE_SECRET_KEY in ../.env)
 pnpm typecheck
 ```

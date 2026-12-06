@@ -26,8 +26,8 @@ import { fileURLToPath } from 'node:url';
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(web, '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
-const SPORT = { nfl: 'football/nfl', nhl: 'hockey/nhl' };
-const leagues = args.league ? [String(args.league).toLowerCase()] : ['nfl', 'nhl'];
+const SPORT = { nfl: 'football/nfl', nhl: 'hockey/nhl', nba: 'basketball/nba' };
+const leagues = args.league ? [String(args.league).toLowerCase()] : ['nfl', 'nhl', 'nba'];
 const only = args.teams ? new Set(String(args.teams).toUpperCase().split(',')) : null;
 
 /** FIRECRAWL_API_KEY from the environment or prop-pool/.env; never printed. */

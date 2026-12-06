@@ -15,6 +15,7 @@ import { useAuth, useClerk, useSignIn, useSignUp, useUser } from '@clerk/react';
 import type { Account, Card, Game, Leg, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
 import nflTeams from '../data/teams-nfl.json';
 import nhlTeams from '../data/teams-nhl.json';
+import nbaTeams from '../data/teams-nba.json';
 import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
@@ -36,6 +37,7 @@ const BOARD_POLL_MS = 60_000;
 const OUR_ABBR: Record<string, Record<string, string>> = {
   NFL: Object.fromEntries((nflTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
   NHL: Object.fromEntries((nhlTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
+  NBA: Object.fromEntries((nbaTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
 };
 function withOurAbbrs(g: Game): Game {
   const map = OUR_ABBR[g.sport];
