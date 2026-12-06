@@ -26,7 +26,7 @@ const run = promisify(execFile);
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(web, '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
-const leagues = args.league ? [String(args.league).toLowerCase()] : ['nfl', 'nhl', 'nba', 'ncaa'];
+const leagues = args.league ? [String(args.league).toLowerCase()] : ['nfl', 'nhl', 'nba', 'ncaa', 'epl'];
 const dry = Boolean(args['dry-run']);
 const BUCKET = 'assets';
 const HEADSHOT_WIDTH = 260;

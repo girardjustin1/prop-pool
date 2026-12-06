@@ -42,7 +42,7 @@ for (const f of Object.values(files)) addPlayers(f.players);
 let loaded = 0;
 const listeners = new Set<() => void>();
 if (!LOCAL && STORAGE && typeof window !== 'undefined') {
-  Promise.all(['nfl', 'nhl', 'nba'].map((l) => fetch(`${STORAGE}/index/players-${l}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+  Promise.all(['nfl', 'nhl', 'nba', 'epl'].map((l) => fetch(`${STORAGE}/index/players-${l}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
     .then((all: ({ players?: RosterPlayer[] } | null)[]) => {
       for (const d of all) addPlayers(d?.players);
       loaded++;

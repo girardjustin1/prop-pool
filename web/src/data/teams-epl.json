@@ -1,0 +1,188 @@
+{
+ "source": "ESPN team data via Firecrawl (espn-com sports-data/teams, soccer eng.1)",
+ "fetched": "2026-12-06",
+ "note": "Names, abbreviations, colours and logo addresses only (white kits shown as navy so badges stay visible). Logos are the clubs’ trademarks, downloaded into public/teams/epl/ (not kept in git).",
+ "league": "EPL",
+ "teams": [
+  {
+   "abbr": "BOU",
+   "espnId": "349",
+   "location": "AFC Bournemouth",
+   "name": "AFC Bournemouth",
+   "short": "Bournemouth",
+   "color": "#F42727",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/349.png"
+  },
+  {
+   "abbr": "ARS",
+   "espnId": "359",
+   "location": "Arsenal",
+   "name": "Arsenal",
+   "short": "Arsenal",
+   "color": "#E20520",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png"
+  },
+  {
+   "abbr": "AVL",
+   "espnId": "362",
+   "location": "Aston Villa",
+   "name": "Aston Villa",
+   "short": "Aston Villa",
+   "color": "#660E36",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/362.png"
+  },
+  {
+   "abbr": "BRE",
+   "espnId": "337",
+   "location": "Brentford",
+   "name": "Brentford",
+   "short": "Brentford",
+   "color": "#F42727",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/337.png"
+  },
+  {
+   "abbr": "BHA",
+   "espnId": "331",
+   "location": "Brighton & Hove Albion",
+   "name": "Brighton & Hove Albion",
+   "short": "Brighton",
+   "color": "#0606FA",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/331.png"
+  },
+  {
+   "abbr": "CHE",
+   "espnId": "363",
+   "location": "Chelsea",
+   "name": "Chelsea",
+   "short": "Chelsea",
+   "color": "#144992",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/363.png"
+  },
+  {
+   "abbr": "COV",
+   "espnId": "388",
+   "location": "Coventry City",
+   "name": "Coventry City",
+   "short": "Coventry",
+   "color": "#87CCED",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/388.png"
+  },
+  {
+   "abbr": "CRY",
+   "espnId": "384",
+   "location": "Crystal Palace",
+   "name": "Crystal Palace",
+   "short": "C Palace",
+   "color": "#0202FB",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/384.png"
+  },
+  {
+   "abbr": "EVE",
+   "espnId": "368",
+   "location": "Everton",
+   "name": "Everton",
+   "short": "Everton",
+   "color": "#0606FA",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/368.png"
+  },
+  {
+   "abbr": "FUL",
+   "espnId": "370",
+   "location": "Fulham",
+   "name": "Fulham",
+   "short": "Fulham",
+   "color": "#05285A",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/370.png"
+  },
+  {
+   "abbr": "HUL",
+   "espnId": "306",
+   "location": "Hull City",
+   "name": "Hull City",
+   "short": "Hull",
+   "color": "#F28800",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/306.png"
+  },
+  {
+   "abbr": "IPS",
+   "espnId": "373",
+   "location": "Ipswich Town",
+   "name": "Ipswich Town",
+   "short": "Ipswich",
+   "color": "#0000FA",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/373.png"
+  },
+  {
+   "abbr": "LEE",
+   "espnId": "357",
+   "location": "Leeds United",
+   "name": "Leeds United",
+   "short": "Leeds",
+   "color": "#05285A",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/357.png"
+  },
+  {
+   "abbr": "LIV",
+   "espnId": "364",
+   "location": "Liverpool",
+   "name": "Liverpool",
+   "short": "Liverpool",
+   "color": "#D11317",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/364.png"
+  },
+  {
+   "abbr": "MNC",
+   "espnId": "382",
+   "location": "Manchester City",
+   "name": "Manchester City",
+   "short": "Man City",
+   "color": "#99C5EA",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/382.png"
+  },
+  {
+   "abbr": "MAN",
+   "espnId": "360",
+   "location": "Manchester United",
+   "name": "Manchester United",
+   "short": "Man Utd",
+   "color": "#DA020E",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/360.png"
+  },
+  {
+   "abbr": "NEW",
+   "espnId": "361",
+   "location": "Newcastle United",
+   "name": "Newcastle United",
+   "short": "Newcastle",
+   "color": "#000000",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/361.png"
+  },
+  {
+   "abbr": "NFO",
+   "espnId": "393",
+   "location": "Nottingham Forest",
+   "name": "Nottingham Forest",
+   "short": "Nottm Forest",
+   "color": "#C8102E",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/393.png"
+  },
+  {
+   "abbr": "SUN",
+   "espnId": "366",
+   "location": "Sunderland",
+   "name": "Sunderland",
+   "short": "Sunderland",
+   "color": "#EB172B",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/366.png"
+  },
+  {
+   "abbr": "TOT",
+   "espnId": "367",
+   "location": "Tottenham Hotspur",
+   "name": "Tottenham Hotspur",
+   "short": "Spurs",
+   "color": "#05285A",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/367.png"
+  }
+ ]
+}

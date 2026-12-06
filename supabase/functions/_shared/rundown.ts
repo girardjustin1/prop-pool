@@ -17,7 +17,7 @@
 
 // ---- the app's types (same shape as web/src/domain/types.ts) --------------------------------------------------
 
-export type Sport = 'NFL' | 'NBA' | 'NHL' | 'NCAAB' | 'NCAAF';
+export type Sport = 'NFL' | 'NBA' | 'NHL' | 'NCAAB' | 'NCAAF' | 'EPL';
 export type MarketType = 'moneyline' | 'spread' | 'total' | 'player_prop' | 'game_prop';
 export interface Team { name: string; abbr: string }
 export interface Selection { id: string; label: string; short: string; price: number; player?: string; closed?: boolean; line?: number; side?: 'over' | 'under' | 'yes' | 'away' | 'home' | 'draw' }
@@ -27,7 +27,7 @@ export interface Game { id: string; sport: Sport; away: Team; home: Team; starts
 // ---- TheRundown's shapes ---------------------------------------------------------------------------------------
 
 export interface RdPrice { price: number; is_main_line?: boolean; closed_at?: string | null }
-export interface RdLine { value: string; prices: Record<string, RdPrice> }
+export interface RdLine { /** Missing on some soccer yes-or-no bets (seen 12-05). */ value?: string | null; prices: Record<string, RdPrice> }
 export interface RdParticipant { id: number; type?: string; name: string; lines?: RdLine[] }
 export interface RdMarket { market_id: number; name: string; participants?: RdParticipant[] }
 export interface RdTeam { team_id: number; name: string; mascot: string; abbreviation: string; is_home: boolean; is_away: boolean }
@@ -51,13 +51,18 @@ export const SPORTS: Record<Sport, { id: number; label: string; main: number[]; 
   // College: game lines and alternates only. Many states (Massachusetts among them) ban college player props.
   NCAAB: { id: 5, label: 'NCAAB', main: [1, 2, 3], full: [2, 3] },
   NCAAF: { id: 1, label: 'NCAAF', main: [1, 2, 3], full: [2, 3] },
+  // Premier League: match result (with the draw), handicap, total goals, double chance, and FanDuel's player bets.
+  EPL: { id: 11, label: 'EPL', main: [1, 2, 3, 331, 410, 404, 408, 405, 406, 412], full: [2, 3] },
 };
-const SPORT_BY_ID: Record<number, Sport> = { 2: 'NFL', 4: 'NBA', 6: 'NHL', 5: 'NCAAB', 1: 'NCAAF' };
+const SPORT_BY_ID: Record<number, Sport> = { 2: 'NFL', 4: 'NBA', 6: 'NHL', 5: 'NCAAB', 1: 'NCAAF', 11: 'EPL' };
+/** Teams that go by their name ("Duke", "Arsenal") rather than a nickname ("Chiefs"). */
+const BY_NAME: ReadonlySet<Sport> = new Set(['NCAAB', 'NCAAF', 'EPL']);
 /** College teams go by school ("Duke"); pro teams by nickname ("Chiefs"). Mascots repeat across schools. */
 export const COLLEGE: ReadonlySet<Sport> = new Set(['NCAAB', 'NCAAF']);
 
 /** Player markets: the stat as the board names it (matches the sample board, so search words line up). */
-const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals' }> = {
+/** Player markets. `yes`: the player is the bet; `say` writes its label ("Saka anytime goalscorer") and chip ("Saka goal"). */
+const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals'; say?: [string, string] }> = {
   29: { stat: 'Points', kind: 'ou' },
   35: { stat: 'Rebounds', kind: 'ou' },
   39: { stat: 'Assists', kind: 'ou' },
@@ -68,7 +73,13 @@ const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals' }> = {
   53: { stat: 'Rushing yards', kind: 'ou' },
   57: { stat: 'Receiving yards', kind: 'ou' },
   58: { stat: 'Receptions', kind: 'ou' },
-  55: { stat: 'Anytime touchdown', kind: 'yes' },
+  55: { stat: 'Anytime touchdown', kind: 'yes', say: ['anytime touchdown', 'TD'] },
+  410: { stat: 'Anytime goalscorer', kind: 'yes', say: ['anytime goalscorer', 'goal'] },
+  404: { stat: 'Anytime assist', kind: 'yes', say: ['anytime assist', 'assist'] },
+  408: { stat: 'Score or assist', kind: 'yes', say: ['to score or assist', 'G/A'] },
+  405: { stat: 'First goalscorer', kind: 'yes', say: ['first goalscorer', '1st goal'] },
+  406: { stat: 'Shots on target', kind: 'yes', say: ['1+ shots on target', '1+ SOT'] },
+  412: { stat: '2+ shots on target', kind: 'yes', say: ['2+ shots on target', '2+ SOT'] },
   86: { stat: 'Goals', kind: 'goals' },
   97: { stat: 'Shots on goal', kind: 'ou' },
 };
@@ -76,9 +87,9 @@ const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals' }> = {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const lastName = (p: string) => p.split(' ').slice(1).join(' ') || p;
 const signed = (x: number) => (x > 0 ? `+${x}` : `${x}`);
-const order = (side?: string) => ['away', 'over', 'home', 'under'].indexOf(side ?? '');
+const order = (side?: string) => ['away', 'over', 'draw', 'home', 'under'].indexOf(side ?? '');
 const bySide = (x: Selection, y: Selection) => order(x.side) - order(y.side);
-const num = (v: string) => { const n = Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
+const num = (v: string | undefined | null) => { const n = Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
 
 /** FanDuel's price on a line, or null when FanDuel doesn't offer it. */
 const fd = (l: RdLine) => l.prices?.[FANDUEL] ?? null;
@@ -89,7 +100,8 @@ function teams(e: RdEvent, sport: Sport): { away: Team; home: Team; awayId: numb
   const a = e.teams?.find((t) => t.is_away);
   const h = e.teams?.find((t) => t.is_home);
   if (!a || !h) return null;
-  const nameOf = (t: RdTeam) => (COLLEGE.has(sport) ? t.name || t.mascot : t.mascot || t.name);
+  // Clubs sometimes come as "Arsenal FC": show (and match) "Arsenal".
+  const nameOf = (t: RdTeam) => (BY_NAME.has(sport) ? (t.name || t.mascot).replace(/\s+A?F\.?C\.?$/i, '') : t.mascot || t.name);
   return { away: { name: nameOf(a), abbr: a.abbreviation }, home: { name: nameOf(h), abbr: h.abbreviation }, awayId: a.team_id, homeId: h.team_id };
 }
 
@@ -108,7 +120,7 @@ export function toGame(e: RdEvent): Game | null {
   const main: Market[] = [];
   const props: Market[] = [];
   const alts: Market[] = [];
-  const goalWord = sport === 'NHL' ? 'goals' : 'points';
+  const goalWord = sport === 'NHL' || sport === 'EPL' ? 'goals' : 'points';
   const sideOf = (pid: number) => (pid === t.awayId ? 'away' : pid === t.homeId ? 'home' : null);
   const teamOf = (side: 'away' | 'home') => (side === 'away' ? t.away : t.home);
   const tag = (side: 'away' | 'home') => (side === 'away' ? 'a' : 'h');
@@ -118,14 +130,28 @@ export function toGame(e: RdEvent): Game | null {
     if (m.market_id === 1) {
       const sels: Selection[] = [];
       for (const p of parts) {
-        const side = sideOf(p.id);
         const pr = p.lines?.map(fd).find(priced);
-        if (!side || !pr) continue;
-        sels.push({ id: `${id}-ml-${tag(side)}`, label: `${teamOf(side).name} moneyline`, short: `${teamOf(side).abbr} ML`, price: pr.price, side, ...closed(pr) });
+        if (!pr) continue;
+        if (/^draw$/i.test((p.name ?? '').trim())) { // soccer's three-way result
+          sels.push({ id: `${id}-ml-d`, label: `${t.away.name} v ${t.home.name} draw`, short: 'Draw', price: pr.price, side: 'draw', ...closed(pr) });
+          continue;
+        }
+        const side = sideOf(p.id);
+        if (!side) continue;
+        sels.push({ id: `${id}-ml-${tag(side)}`, label: `${teamOf(side).name} ${sport === 'EPL' ? 'to win' : 'moneyline'}`, short: `${teamOf(side).abbr} ${sport === 'EPL' ? 'win' : 'ML'}`, price: pr.price, side, ...closed(pr) });
       }
-      if (sels.length) main.push({ id: `${id}-ml`, type: 'moneyline', name: 'Moneyline', selections: sels.sort(bySide) });
+      if (sels.length) main.push({ id: `${id}-ml`, type: 'moneyline', name: sels.some((x) => x.side === 'draw') ? 'Match result' : 'Moneyline', selections: sels.sort(bySide) });
+    } else if (m.market_id === 331) { // double chance: 1X (home or draw), X2 (away or draw), 12 (either team wins)
+      const say: Record<string, [string, string]> = { '1X': [`${t.home.name} or draw`, `${t.home.abbr}/Draw`], X2: [`${t.away.name} or draw`, `${t.away.abbr}/Draw`], '12': [`${t.home.name} or ${t.away.name}`, 'No draw'] };
+      const sels: Selection[] = [];
+      for (const p of parts) for (const l of p.lines ?? []) {
+        const pr = fd(l);
+        const words = say[(l.value ?? '').trim().toUpperCase()];
+        if (priced(pr) && words) sels.push({ id: `${id}-dc-${(l.value ?? '').trim().toLowerCase()}`, label: `Double chance: ${words[0]}`, short: words[1], price: pr.price, ...closed(pr) });
+      }
+      if (sels.length) props.push({ id: `${id}-dc`, type: 'game_prop', name: 'Double chance', selections: sels });
     } else if (m.market_id === 2) {
-      const name = sport === 'NHL' ? 'Puck line' : 'Spread';
+      const name = sport === 'NHL' ? 'Puck line' : sport === 'EPL' ? 'Handicap' : 'Spread';
       const mainSels: Selection[] = [];
       const altSels: Selection[] = [];
       for (const p of parts) {
@@ -143,7 +169,7 @@ export function toGame(e: RdEvent): Game | null {
       if (mainSels.length) main.push({ id: `${id}-sp`, type: 'spread', name, selections: mainSels.sort(bySide) });
       if (altSels.length) alts.push({ id: `${id}-alt-sp`, type: 'spread', name: `Alternate ${name.toLowerCase()}`, alt: true, selections: altSels.sort((x, y) => (x.line ?? 0) - (y.line ?? 0)) });
     } else if (m.market_id === 3) {
-      const name = sport === 'NHL' ? 'Total goals' : 'Total points';
+      const name = sport === 'NHL' || sport === 'EPL' ? 'Total goals' : 'Total points';
       const mainSels: Selection[] = [];
       const altSels: Selection[] = [];
       for (const p of parts) {
@@ -162,21 +188,22 @@ export function toGame(e: RdEvent): Game | null {
       if (mainSels.length) main.push({ id: `${id}-tot`, type: 'total', name, selections: mainSels.sort(bySide) });
       if (altSels.length) alts.push({ id: `${id}-alt-tot`, type: 'total', name: `Alternate ${name.toLowerCase()}`, alt: true, selections: altSels.sort((x, y) => (x.line ?? 0) - (y.line ?? 0) || bySide(x, y)) });
     } else if (PROPS[m.market_id] && !COLLEGE.has(sport)) { // never college player props, even if the feed sends them
-      const { stat, kind } = PROPS[m.market_id];
+      const { stat, kind, say } = PROPS[m.market_id];
       const yesSels: Selection[] = [];
       const yesId = `${id}-${slug(kind === 'goals' ? 'Anytime goal' : stat)}`;
       for (const p of parts) {
         const player = p.name;
-        if (!player) continue;
+        if (!player || (p.type && p.type !== 'TYPE_PLAYER')) continue; // e.g. "No goalscorer" on first goalscorer
         const k = `${id}-${slug(player)}-${slug(stat)}`;
         const lines = (p.lines ?? []).map((l) => ({ l, pr: fd(l) })).filter((x): x is { l: RdLine; pr: RdPrice } => priced(x.pr));
         if (kind === 'yes') {
-          const y = lines.find((x) => /^yes$/i.test(x.l.value.trim()));
-          if (y) yesSels.push({ id: `${yesId}-${slug(player)}`, label: `${player} anytime touchdown`, short: `${lastName(player)} TD`, price: y.pr.price, player, side: 'yes', ...closed(y.pr) });
+          const y = lines.find((x) => /^(yes)?$/i.test((x.l.value ?? '').trim())); // "Yes" (NFL) or "" (soccer)
+          const [lab, chip] = say ?? [stat.toLowerCase(), stat];
+          if (y) yesSels.push({ id: `${yesId}-${slug(player)}`, label: `${player} ${lab}`, short: `${lastName(player)} ${chip}`, price: y.pr.price, player, side: 'yes', ...closed(y.pr) });
           continue;
         }
-        const overs = lines.filter((x) => /^over/i.test(x.l.value)).map((x) => ({ ...x, v: num(x.l.value) })).filter((x) => x.v !== null) as { l: RdLine; pr: RdPrice; v: number }[];
-        const unders = lines.filter((x) => /^under/i.test(x.l.value)).map((x) => ({ ...x, v: num(x.l.value) })).filter((x) => x.v !== null) as { l: RdLine; pr: RdPrice; v: number }[];
+        const overs = lines.filter((x) => /^over/i.test(x.l.value ?? '')).map((x) => ({ ...x, v: num(x.l.value) })).filter((x) => x.v !== null) as { l: RdLine; pr: RdPrice; v: number }[];
+        const unders = lines.filter((x) => /^under/i.test(x.l.value ?? '')).map((x) => ({ ...x, v: num(x.l.value) })).filter((x) => x.v !== null) as { l: RdLine; pr: RdPrice; v: number }[];
         let ladderFrom = 0;
         if (kind === 'goals') {
           const any = overs.find((x) => x.v === 0.5);

@@ -125,6 +125,36 @@ describe('TheRundown → board', () => {
     expect(c.markets.map((m) => m.type)).toEqual(['moneyline']);
   });
 
+  it('soccer: three-way result, double chance, and yes-or-no player bets', () => {
+    const epl: RdEvent = {
+      event_id: 'ep1', sport_id: 11, event_date: '2026-12-06T16:30:00Z',
+      teams: [
+        { team_id: 1, name: 'Chelsea', mascot: '', abbreviation: 'CHE', is_away: true, is_home: false },
+        { team_id: 2, name: 'Arsenal', mascot: '', abbreviation: 'ARS', is_away: false, is_home: true },
+      ],
+      markets: [
+        { market_id: 1, name: 'moneyline', participants: [
+          { id: 2, type: 'TYPE_TEAM', name: 'Arsenal', lines: [{ value: '', prices: fd(-120, true) }] },
+          { id: 99, type: 'TYPE_RESULT', name: 'Draw', lines: [{ value: '', prices: fd(260, true) }] },
+          { id: 1, type: 'TYPE_TEAM', name: 'Chelsea', lines: [{ value: '', prices: fd(320, true) }] },
+        ] },
+        { market_id: 331, name: 'double_chance', participants: [{ id: 5, type: 'TYPE_RESULT', name: 'Double chance', lines: [{ value: '1X', prices: fd(-400, true) }, { value: '12', prices: fd(-300, true) }] }] },
+        { market_id: 410, name: 'to_score', participants: [{ id: 7, type: 'TYPE_PLAYER', name: 'Bukayo Saka', lines: [{ value: '', prices: fd(150, true) }] }] },
+        { market_id: 405, name: 'first_goal_scorer', participants: [{ id: 8, type: 'TYPE_PLAYER', name: 'Bukayo Saka', lines: [{ value: '', prices: fd(550, true) }] }, { id: 9, type: 'TYPE_RESULT', name: 'No goalscorer', lines: [{ value: '', prices: fd(1100, true) }] }] },
+      ],
+    };
+    const g = toGame(epl) as unknown as Game;
+    expect([g.away.name, g.home.name]).toEqual(['Chelsea', 'Arsenal']);
+    const res = g.markets.find((m) => m.type === 'moneyline')!;
+    expect(res.name).toBe('Match result');
+    expect(res.selections.map((x) => x.short)).toEqual(['CHE win', 'Draw', 'ARS win']);
+    expect(g.markets.find((m) => m.name === 'Double chance')!.selections.map((x) => x.short)).toEqual(['ARS/Draw', 'No draw']);
+    expect(g.markets.find((m) => m.name === 'Anytime goalscorer')!.selections.map((x) => x.label)).toEqual(['Bukayo Saka anytime goalscorer']);
+    expect(g.markets.find((m) => m.name === 'First goalscorer')!.selections.map((x) => x.player)).toEqual(['Bukayo Saka']);
+    expect(search([g], 'saka anytime goal')[0]?.selection.label).toBe('Bukayo Saka anytime goalscorer');
+    expect(search([g], 'saka').length).toBeGreaterThan(0);
+  });
+
   it('dates mean New York days: 300 minutes in winter, 240 in summer', () => {
     expect(etOffsetMinutes('2026-12-06')).toBe(300);
     expect(etOffsetMinutes('2026-07-04')).toBe(240);

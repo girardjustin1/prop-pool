@@ -94,7 +94,7 @@ export interface SearchIndex {
 const MARKET_STAT: Record<string, StatKey> = {
   points: 'points', rebounds: 'rebounds', assists: 'assists', threes: 'threes', blocks: 'blocks',
   'passing yards': 'passing yards', 'rushing yards': 'rushing yards', 'receiving yards': 'receiving yards', receptions: 'receptions',
-  'anytime touchdown': 'touchdown', 'anytime goal': 'goal', 'shots on goal': 'shots on goal',
+  'anytime touchdown': 'touchdown', 'anytime goal': 'goal', 'anytime goalscorer': 'goal', 'shots on goal': 'shots on goal',
   moneyline: 'moneyline', 'match result': 'moneyline', spread: 'spread', 'puck line': 'spread', 'total points': 'total', 'total goals': 'total',
 };
 

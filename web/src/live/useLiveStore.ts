@@ -17,6 +17,7 @@ import nflTeams from '../data/teams-nfl.json';
 import nhlTeams from '../data/teams-nhl.json';
 import nbaTeams from '../data/teams-nba.json';
 import ncaaTeams from '../data/teams-ncaa.json';
+import eplTeams from '../data/teams-epl.json';
 import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
@@ -42,6 +43,8 @@ const OUR_ABBR: Record<string, Record<string, string>> = {
   // College teams are named by school ("Duke"), so they match on the school, not the (repeating) mascot.
   NCAAB: Object.fromEntries((ncaaTeams as { teams: { location: string; abbr: string }[] }).teams.map((t) => [t.location.toLowerCase(), t.abbr])),
   NCAAF: Object.fromEntries((ncaaTeams as { teams: { location: string; abbr: string }[] }).teams.map((t) => [t.location.toLowerCase(), t.abbr])),
+  // Clubs by full name or short name ("Manchester United", "Man Utd").
+  EPL: Object.fromEntries((eplTeams as { teams: { name: string; short: string; abbr: string }[] }).teams.flatMap((t) => [[t.name.toLowerCase(), t.abbr], [t.short.toLowerCase(), t.abbr]])),
 };
 /** TheRundown's school names that differ from ESPN's (checked on the 12-05 board). */
 const SCHOOL_ALIAS: Record<string, string> = {
