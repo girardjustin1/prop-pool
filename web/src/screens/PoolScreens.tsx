@@ -17,7 +17,7 @@ import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import StarRounded from '@mui/icons-material/StarRounded';
 import type { MarketType, Person, Pool, Role, Rules, Sport } from '../domain/types';
-import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, describeRules, roleOf } from '../domain/rules';
+import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, describeRules, roleOf } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime } from '../domain/format';
 import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
@@ -42,6 +42,16 @@ export interface PoolScreenProps extends TabChrome {
   cards?: Card[];
   onOpenCard?: (cardId: string) => void;
   onNewCard?: () => void;
+  /** Delete the whole group (organizers). */
+  onDeleteGroup?: () => void;
+  /** Leave the group. */
+  onLeaveGroup?: () => void;
+  /** Cards the group has played before today, for the delete warning. */
+  pastCards?: number;
+  /** Open on a confirmation (stories). */
+  confirm?: 'delete' | 'leave';
+  /** What's typed in the delete confirmation (stories). */
+  typed?: string;
 }
 
 function Row({ children, onClick, end }: { children: ReactNode; onClick?: () => void; end?: ReactNode }) {
@@ -57,6 +67,9 @@ function Row({ children, onClick, end }: { children: ReactNode; onClick?: () => 
 
 export function PoolScreen(p: PoolScreenProps) {
   const organizer = roleOf(p.pool, p.me) === 'organizer';
+  const [confirm, setConfirm] = useState<'delete' | 'leave' | null>(p.confirm ?? null);
+  const leave = canLeave(p.pool, p.me);
+  const cardsTotal = (p.pastCards ?? 0) + (p.cards?.length ?? 1);
   const members = [...p.pool.members].sort((a, b) => (a.role === b.role ? 0 : a.role === 'organizer' ? -1 : 1));
   return (
     <Screen top={<AppHeader title="Group" right={<HeaderRight pool={p.pool} me={p.personOf(p.me)} chrome={p} />} />} bottom={<TabBottom tab="group" pool={p.pool} card={p.today} chrome={p} personOf={p.personOf} />}>
@@ -129,7 +142,73 @@ export function PoolScreen(p: PoolScreenProps) {
         );
       })}
       </Panel>
+
+      {(p.onLeaveGroup || (organizer && p.onDeleteGroup)) && (
+        <Stack spacing={1} sx={{ px: 2, pt: 3, pb: 2 }}>
+          {p.onLeaveGroup && (
+            <>
+              <Button fullWidth variant="outlined" disabled={!leave.ok} onClick={() => setConfirm('leave')} sx={{ minHeight: 48 }}>Leave {p.pool.name}</Button>
+              {!leave.ok && <Typography sx={{ fontSize: 13, color: 'text.secondary', textAlign: 'center' }}>{leave.reason}</Typography>}
+            </>
+          )}
+          {organizer && p.onDeleteGroup && canDeletePool(p.pool, p.me) && (
+            <Button fullWidth color="loss" onClick={() => setConfirm('delete')} sx={{ minHeight: 48 }}>Delete group</Button>
+          )}
+        </Stack>
+      )}
+
+      <DeleteGroupSheet key={`delete-${confirm === 'delete'}`} open={confirm === 'delete'} pool={p.pool} cards={cardsTotal} typed={p.typed} onClose={() => setConfirm(null)} onDelete={() => { setConfirm(null); p.onDeleteGroup?.(); }} />
+      <Sheet
+        open={confirm === 'leave'}
+        onClose={() => setConfirm(null)}
+        title={`Leave ${p.pool.name}?`}
+        footer={
+          <Stack spacing={1}>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setConfirm(null); p.onLeaveGroup?.(); }} sx={{ minHeight: 52, fontSize: 16 }}>Leave group</Button>
+            <Button fullWidth onClick={() => setConfirm(null)} sx={{ minHeight: 44 }}>Stay</Button>
+          </Stack>
+        }
+      >
+        <Typography sx={{ fontSize: 15, mb: 1 }}>You won’t see its cards or add picks anymore. Your past picks stay on its old cards, so the group’s record doesn’t change.</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1 }}>To come back, ask a friend for the invite link or the code {p.pool.code}.</Typography>
+      </Sheet>
     </Screen>
+  );
+}
+
+/**
+ * Delete a group, for everyone: its members, every card and every pick, and the group's record. Nothing comes
+ * back, so the group's name has to be typed out first (GitHub's "type the name to delete").
+ */
+export function DeleteGroupSheet({ open, pool, cards, typed: typedAtFirst = '', onClose, onDelete }: { open: boolean; pool: Pool; cards: number; typed?: string; onClose: () => void; onDelete: () => void }) {
+  const [typed, setTyped] = useState(typedAtFirst);
+  const matches = typed.trim().toLowerCase() === pool.name.trim().toLowerCase();
+  const others = pool.members.length - 1;
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={`Delete ${pool.name}?`}
+      footer={
+        <Stack spacing={1}>
+          <Button fullWidth variant="contained" color="loss" disabled={!matches} onClick={onDelete} sx={{ minHeight: 52, fontSize: 16 }}>Delete group for everyone</Button>
+          <Button fullWidth onClick={onClose} sx={{ minHeight: 44 }}>Keep it</Button>
+        </Stack>
+      }
+    >
+      <Typography sx={{ fontSize: 15, mb: 1 }}>
+        This deletes the group for everyone{others > 0 ? ` (you and ${others} ${others === 1 ? 'friend' : 'friends'})` : ''}: its {cards} card{cards === 1 ? '' : 's'}, every pick on them, and the group’s record.
+        <Box component="span" sx={{ fontWeight: 600, color: 'loss.main' }}> It can’t be undone.</Box>
+      </Typography>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 1.5, mb: 0.75 }}>Type <b>{pool.name}</b> to confirm.</Typography>
+      <InputBase
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        placeholder={pool.name}
+        inputProps={{ 'aria-label': 'Type the group’s name to confirm', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false }}
+        sx={{ width: '100%', px: 1.5, minHeight: 48, borderRadius: 2, border: 1.5, borderColor: matches ? 'loss.main' : 'divider', fontSize: 16 /* 16+ stops iOS zooming in */ }}
+      />
+    </Sheet>
   );
 }
 

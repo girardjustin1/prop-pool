@@ -77,6 +77,17 @@ export function roleOf(pool: Pool, personId: string): Role | null {
   return pool.members.find((m) => m.personId === personId)?.role ?? null;
 }
 
+/** Can `me` delete the whole group? Organizers only. */
+export const canDeletePool = (pool: Pool, me: string) => roleOf(pool, me) === 'organizer';
+
+/** Can `me` leave? Anyone, except the last organizer while others are still in (they hand it on first). */
+export function canLeave(pool: Pool, me: string): { ok: true } | { ok: false; reason: string } {
+  if (!roleOf(pool, me)) return { ok: false, reason: 'You are not in this group.' };
+  const organizers = pool.members.filter((m) => m.role === 'organizer').length;
+  if (roleOf(pool, me) === 'organizer' && organizers <= 1 && pool.members.length > 1) return { ok: false, reason: 'Make someone else an organizer first, or delete the group.' };
+  return { ok: true };
+}
+
 export const legsBy = (card: Card, personId: string) => card.legs.filter((l) => l.personId === personId);
 
 /** Is this person sitting the card out? */

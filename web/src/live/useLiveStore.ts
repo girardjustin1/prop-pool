@@ -481,6 +481,18 @@ export function useLiveStore(): AppStore {
       },
       setRole: async (personId: string, role: Role) => { await call('set_role', { p_pool: pool.id, p_person: personId, p_role: role }); },
       removeMember: async (personId: string) => { await call('remove_member', { p_pool: pool.id, p_person: personId }); },
+      /** Delete the group being viewed, for everyone (organizers). The app moves to another group, or "Start or join a group". */
+      deletePool: async () => {
+        const gone = pool.id;
+        const done = await call('delete_pool', { p_pool: gone });
+        if (done !== undefined) setLocal((l) => (l.poolId === gone ? { ...l, poolId: '', cardId: undefined } : l));
+      },
+      /** Leave the group being viewed. */
+      leavePool: async () => {
+        const gone = pool.id;
+        const done = await call('remove_member', { p_pool: gone, p_person: me });
+        if (done !== undefined) setLocal((l) => (l.poolId === gone ? { ...l, poolId: '', cardId: undefined } : l));
+      },
     },
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDeleteCard, canSetOut, cardName, cardRuleChanges, isOut, onCard, rulesChanges, slotsLeft, waitingOn, withCardRules } from './rules';
+import { canDeleteCard, canDeletePool, canLeave, canSetOut, cardName, cardRuleChanges, isOut, onCard, rulesChanges, slotsLeft, waitingOn, withCardRules } from './rules';
 import { groupRecord } from './record';
 import { nudgeMessage } from './invite';
 import { CARDS, ME, POOLS, personById } from '../fixtures/pools';
@@ -65,5 +65,20 @@ describe('running a card’s crew', () => {
     const text = nudgeMessage({ ...CARDS.empty, name: 'NBA moar' }, pool, personById(ME), personById(member), 1);
     expect(text).toContain('last pick on NBA moar');
     expect(text).toContain(`/c/${CARDS.empty.id}?from=`);
+  });
+});
+
+describe('leaving and deleting a group', () => {
+  const member = pool.members.find((m) => m.role === 'member')!.personId;
+  it('lets only organizers delete the group', () => {
+    expect(canDeletePool(pool, ME)).toBe(true);
+    expect(canDeletePool(pool, member)).toBe(false);
+  });
+  it('lets anyone leave, except the last organizer while friends are in', () => {
+    expect(canLeave(pool, member).ok).toBe(true);
+    expect(canLeave(pool, ME).ok).toBe(true); // a second organizer is in
+    const solo = { ...pool, members: pool.members.map((m) => (m.personId === ME ? m : { ...m, role: 'member' as const })) };
+    expect(canLeave(solo, ME).ok).toBe(false);
+    expect(canLeave({ ...pool, members: [{ personId: ME, role: 'organizer' as const }] }, ME).ok).toBe(true);
   });
 });

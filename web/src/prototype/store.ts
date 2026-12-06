@@ -15,7 +15,7 @@
 import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
-import { canAdd, canDeleteCard, canPublish, canSetOut, cardName, withCardRules } from '../domain/rules';
+import { canAdd, canDeleteCard, canDeletePool, canLeave, canPublish, canSetOut, cardName, withCardRules } from '../domain/rules';
 import { ACCOUNTS, CARDS, HISTORY, ME, NOW, PEOPLE, POOLS, TODAY, personById } from '../fixtures/pools';
 import { GAMES } from '../fixtures/games';
 import type { ProfileDraft } from '../screens/AuthScreens';
@@ -444,6 +444,27 @@ export function useProtoStore() {
           if (m) m.role = role;
           return x;
         }),
+      /** Delete the group being viewed, for everyone (organizers): its cards and picks go too. */
+      deletePool: () =>
+        update((x) => {
+          const p = poolOf(x);
+          if (!canDeletePool(p, x.me)) return null;
+          x.pools = x.pools.filter((pl) => pl.id !== p.id);
+          delete x.cards[p.id]; delete x.extra[p.id]; delete x.history[p.id];
+          x.poolId = x.pools.find((pl) => pl.members.some((m) => m.personId === x.me))?.id ?? x.pools[0]?.id ?? '';
+          x.cardId = undefined;
+          return x;
+        }, 'Only an organizer can delete the group.'),
+      /** Leave the group being viewed (their past picks stay). */
+      leavePool: () =>
+        update((x) => {
+          const p = poolOf(x);
+          if (!canLeave(p, x.me).ok) return null;
+          p.members = p.members.filter((m) => m.personId !== x.me);
+          x.poolId = x.pools.find((pl) => pl.members.some((m) => m.personId === x.me))?.id ?? x.pools[0]?.id ?? '';
+          x.cardId = undefined;
+          return x;
+        }, 'Make someone else an organizer first.'),
       removeMember: (personId: string) =>
         update((x) => {
           const p = poolOf(x);

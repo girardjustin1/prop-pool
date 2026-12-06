@@ -336,7 +336,9 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (tab === 'record') {
     screen = <RecordScreen {...chrome} pool={pool} cards={settled} today={card} me={s.me} personOf={personOf} onPerson={(id) => push({ kind: 'member', personId: id })} />;
   } else if (tab === 'group') {
-    screen = <PoolScreen {...chrome} pool={pool} today={card} cards={todayCards} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} onOpenCard={(id) => { actions.selectCard(id); setTab('card'); }} onNewCard={() => setNewCard(true)} />;
+    screen = <PoolScreen {...chrome} pool={pool} today={card} cards={todayCards} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} onOpenCard={(id) => { actions.selectCard(id); setTab('card'); }} onNewCard={() => setNewCard(true)} pastCards={history.length}
+      onDeleteGroup={() => { const name = pool.name; actions.deletePool(); setTab('card'); setToast(`${name} deleted`); }}
+      onLeaveGroup={() => { const name = pool.name; actions.leavePool(); setTab('card'); setToast(`You left ${name}`); }} />;
   } else {
     screen = (
       <CardScreen
