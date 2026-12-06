@@ -43,7 +43,8 @@ export interface PersonRecord {
 export function groupRecord(cards: Card[], memberIds: string[], recent = 5, since: Record<string, string | undefined> = {}): PersonRecord[] {
   const all = [...cards].sort((a, b) => b.date.localeCompare(a.date));
   const rows = memberIds.map((personId): PersonRecord => {
-    const newest = all.filter((c) => !since[personId] || c.date >= since[personId]!);
+    // Cards before they joined, and cards they sat out, don't count for or against them.
+    const newest = all.filter((c) => (!since[personId] || c.date >= since[personId]!) && !(c.sittingOut ?? []).includes(personId));
     const legs = newest.flatMap((c) => c.legs.filter((l) => l.personId === personId));
     const count = (r: LegResult) => legs.filter((l) => l.result === r).length;
     const won = count('won');

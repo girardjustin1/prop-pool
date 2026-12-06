@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cardName, cardRuleChanges, rulesChanges, slotsLeft, withCardRules } from './rules';
-import { CARDS, ME, POOLS } from '../fixtures/pools';
+import { canDeleteCard, canSetOut, cardName, cardRuleChanges, isOut, onCard, rulesChanges, slotsLeft, waitingOn, withCardRules } from './rules';
+import { groupRecord } from './record';
+import { nudgeMessage } from './invite';
+import { CARDS, ME, POOLS, personById } from '../fixtures/pools';
 
 const pool = POOLS[0];
 
@@ -26,5 +28,42 @@ describe('more than one card a day', () => {
   it('keeps only what a card changes from the group’s rules', () => {
     expect(rulesChanges(pool.rules, pool.rules)).toEqual({});
     expect(rulesChanges(pool.rules, { ...pool.rules, sports: ['NBA'], maxPrice: null })).toEqual({ sports: ['NBA'], maxPrice: null });
+  });
+});
+
+describe('running a card’s crew', () => {
+  const members = pool.members.map((m) => m.personId);
+  const member = pool.members.find((m) => m.role === 'member')!.personId;
+  it('doesn’t wait on someone sitting the card out', () => {
+    const out = { ...CARDS.empty, sittingOut: [member] };
+    expect(isOut(out, member)).toBe(true);
+    expect(onCard(out, pool).map((m) => m.personId)).not.toContain(member);
+    expect(waitingOn(out, pool)).not.toContain(member);
+    expect(waitingOn(CARDS.empty, pool)).toContain(member);
+  });
+  it('lets anyone sit out themselves, and only organizers take someone else off', () => {
+    expect(canSetOut(CARDS.empty, pool, member, member).ok).toBe(true);
+    expect(canSetOut(CARDS.empty, pool, member, ME).ok).toBe(false);
+    expect(canSetOut(CARDS.empty, pool, ME, member).ok).toBe(true);
+    expect(canSetOut(CARDS.published, pool, ME, member)).toEqual({ ok: false, reason: 'The card is locked.' });
+  });
+  it('deletes only open cards, for an organizer or whoever started it', () => {
+    expect(canDeleteCard(CARDS.empty, pool, ME).ok).toBe(true);
+    expect(canDeleteCard(CARDS.empty, pool, member).ok).toBe(false);
+    expect(canDeleteCard({ ...CARDS.empty, createdBy: member }, pool, member).ok).toBe(true);
+    expect(canDeleteCard(CARDS.published, pool, ME)).toEqual({ ok: false, reason: 'A locked card stays on the record.' });
+  });
+  it('doesn’t count a card someone sat out as missed', () => {
+    const settled = { ...CARDS.empty, id: 'c-sat', date: '2026-12-01', legs: [] };
+    const without = groupRecord([settled], members).find((r) => r.personId === member)!;
+    const satOut = groupRecord([{ ...settled, sittingOut: [member] }], members).find((r) => r.personId === member)!;
+    expect(without.missed).toBe(1);
+    expect(satOut.missed).toBe(0);
+    expect(satOut.cardsTotal).toBe(0);
+  });
+  it('writes a nudge with the card’s link', () => {
+    const text = nudgeMessage({ ...CARDS.empty, name: 'NBA moar' }, pool, personById(ME), personById(member), 1);
+    expect(text).toContain('last pick on NBA moar');
+    expect(text).toContain(`/c/${CARDS.empty.id}?from=`);
   });
 });

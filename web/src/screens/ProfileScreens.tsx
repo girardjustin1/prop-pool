@@ -19,7 +19,7 @@ import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRound
 import type { Account, Card, NotifySettings, Person, Pool } from '../domain/types';
 import { groupRecord } from '../domain/record';
 import { maskPhone } from '../domain/profile';
-import { cardMessage, cardUrl, inviteMessage, inviteUrl } from '../domain/invite';
+import { cardMessage, cardUrl, inviteMessage, inviteUrl, nudgeMessage } from '../domain/invite';
 import { fmtDay } from '../domain/format';
 import { ActionBar, AppHeader, Caps, Note, Screen, SectionTitle, Sheet } from '../components/chrome';
 import { RailLeg } from '../components/betcard';
@@ -192,6 +192,8 @@ export interface ShareSheetProps {
   me: Person;
   /** Share this card instead of a group invite. */
   card?: Card;
+  /** With a card: a nudge to one friend who hasn't picked (`waiting`: how many still haven't). */
+  nudge?: { to: Person; waiting: number };
   onClose?: () => void;
   /** Opens Messages with the text filled in (sms: link). */
   onText?: (body: string) => void;
@@ -207,10 +209,15 @@ export interface ShareSheetProps {
  */
 export function ShareSheet(p: ShareSheetProps) {
   const url = p.card ? cardUrl(p.card.id, p.me.handle) : inviteUrl(p.pool.code, p.me.handle);
-  const text = p.card ? cardMessage(p.card, p.pool, p.me) : inviteMessage(p.pool, p.me);
+  const text = p.card && p.nudge ? nudgeMessage(p.card, p.pool, p.me, p.nudge.to, p.nudge.waiting) : p.card ? cardMessage(p.card, p.pool, p.me) : inviteMessage(p.pool, p.me);
+  const title = p.nudge ? `Nudge ${p.nudge.to.name.split(' ')[0]}` : p.card ? 'Share today’s card' : `Invite to ${p.pool.name}`;
   return (
-    <Sheet open={p.open} onClose={p.onClose} title={p.card ? 'Share today’s card' : `Invite to ${p.pool.name}`}>
-      <Typography sx={{ fontSize: 15, color: 'text.secondary', mb: 1.5 }}>Friends without the app open the link, sign up with their phone number, and land right in {p.pool.name}.</Typography>
+    <Sheet open={p.open} onClose={p.onClose} title={title}>
+      <Typography sx={{ fontSize: 15, color: 'text.secondary', mb: 1.5 }}>
+        {p.nudge
+          ? `Pick Messages and choose ${p.nudge.to.name.split(' ')[0]}: the link opens this card on their phone.`
+          : `Friends without the app open the link, sign up with their phone number, and land right in ${p.pool.name}.`}
+      </Typography>
       {/* The message as it'll look in Messages. */}
       <Box sx={{ ml: 'auto', maxWidth: '86%', px: 1.75, py: 1.25, borderRadius: '18px 18px 4px 18px', bgcolor: 'primary.main', color: '#fff', fontSize: 15, lineHeight: 1.35, wordBreak: 'break-word' }}>{text}</Box>
       <Stack direction="row" spacing={1} sx={{ mt: 2 }}>

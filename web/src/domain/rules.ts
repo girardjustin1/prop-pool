@@ -79,6 +79,11 @@ export function roleOf(pool: Pool, personId: string): Role | null {
 
 export const legsBy = (card: Card, personId: string) => card.legs.filter((l) => l.personId === personId);
 
+/** Is this person sitting the card out? */
+export const isOut = (card: Card, personId: string) => (card.sittingOut ?? []).includes(personId);
+/** The group's members who are on this card (everyone but those sitting it out). */
+export const onCard = (card: Card, pool: Pool) => pool.members.filter((m) => !isOut(card, m.personId));
+
 /** Legs this person may still add. */
 export function slotsLeft(card: Card, pool: Pool, personId: string): number {
   const own = legsBy(card, personId).length;
@@ -89,7 +94,23 @@ export function slotsLeft(card: Card, pool: Pool, personId: string): number {
 /** Members who still have a leg to add (and the card still has room). */
 export function waitingOn(card: Card, pool: Pool): string[] {
   if (card.legs.length >= pool.rules.maxLegs) return [];
-  return pool.members.filter((m) => legsBy(card, m.personId).length < pool.rules.legsPerMember).map((m) => m.personId);
+  return onCard(card, pool).filter((m) => legsBy(card, m.personId).length < pool.rules.legsPerMember).map((m) => m.personId);
+}
+
+/** Can `me` take `personId` off this card (or put them back)? Anyone for themselves; organizers for anyone. Open cards only. */
+export function canSetOut(card: Card, pool: Pool, me: string, personId: string): Check {
+  if (!roleOf(pool, me)) return { ok: false, reason: 'You are not in this group.' };
+  if (card.status !== 'open') return { ok: false, reason: 'The card is locked.' };
+  if (personId !== me && roleOf(pool, me) !== 'organizer') return { ok: false, reason: 'Only an organizer can take someone else off a card.' };
+  return { ok: true };
+}
+
+/** Can `me` delete this card? Only while it's open, and only an organizer or whoever started it. */
+export function canDeleteCard(card: Card, pool: Pool, me: string): Check {
+  if (!roleOf(pool, me)) return { ok: false, reason: 'You are not in this group.' };
+  if (card.status !== 'open') return { ok: false, reason: 'A locked card stays on the record.' };
+  if (roleOf(pool, me) !== 'organizer' && card.createdBy !== me) return { ok: false, reason: 'Only an organizer or whoever started the card can delete it.' };
+  return { ok: true };
 }
 
 export type Check = { ok: true } | { ok: false; reason: string };

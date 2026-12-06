@@ -176,6 +176,8 @@ export interface Card {
   rules?: Partial<Rules>;
   /** Who started it (a group's extra cards). */
   createdBy?: string;
+  /** Members sitting this card out: not waited on, not a missed card on their record (owner, 12-06). */
+  sittingOut?: string[];
   legs: Leg[];
   publishedAt?: string;
   publishedBy?: string;

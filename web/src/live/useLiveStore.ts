@@ -85,7 +85,7 @@ interface ProfileRow { id: string; name: string; handle: string; color: string; 
 interface PoolRow { id: string; name: string; code: string; rules: Rules; created_by: string }
 interface MemberRow { pool_id: string; person_id: string; role: Role; joined_at: string }
 interface LegRow { id: string; card_id: string; person_id: string; pick: Pick; note: string | null; added_at: string; result: Leg['result'] }
-interface CardRow { id: string; pool_id: string; date: string; status: Card['status']; published_at: string | null; published_by: string | null; name?: string | null; rules?: Partial<Rules> | null; created_by?: string | null; created_at?: string; legs?: LegRow[] }
+interface CardRow { id: string; pool_id: string; date: string; status: Card['status']; published_at: string | null; published_by: string | null; name?: string | null; rules?: Partial<Rules> | null; created_by?: string | null; created_at?: string; sitting_out?: string[] | null; legs?: LegRow[] }
 
 const toPerson = (r: ProfileRow): Person => ({
   id: r.id, name: r.name, handle: r.handle, color: r.color, photoUrl: r.photo_url ?? undefined, bio: r.bio ?? undefined,
@@ -95,6 +95,7 @@ const toLeg = (r: LegRow): Leg => ({ id: r.id, personId: r.person_id, pick: r.pi
 const toCard = (r: CardRow): Card => ({
   id: r.id, poolId: r.pool_id, date: r.date, status: r.status, publishedAt: r.published_at ?? undefined, publishedBy: r.published_by ?? undefined,
   name: r.name ?? undefined, rules: r.rules && Object.keys(r.rules).length ? r.rules : undefined, createdBy: r.created_by ?? undefined,
+  sittingOut: r.sitting_out?.length ? r.sitting_out : undefined,
   legs: (r.legs ?? []).map(toLeg).sort((a, b) => a.addedAt.localeCompare(b.addedAt)),
 });
 
@@ -226,6 +227,10 @@ export function useLiveStore(): AppStore {
         const row = e.new as Partial<CardRow>;
         if (e.eventType === 'UPDATE' && row.status === 'published' && row.published_by && row.published_by !== userId) say(`${first(row.published_by)} locked ${row.name ?? 'the card'}`);
         if (e.eventType === 'INSERT' && row.name && row.created_by && row.created_by !== userId) say(`${first(row.created_by)} started ${row.name}`);
+        if (e.eventType === 'DELETE') {
+          const gone = Object.values(dataRef.current.dayCards).flat().find((c) => c.id === (e.old as Partial<CardRow>).id);
+          if (gone) say(`${gone.name ?? 'Today’s card'} was deleted`);
+        }
         soon();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_members' }, soon)
@@ -456,6 +461,14 @@ export function useLiveStore(): AppStore {
       readInbox: () => setLocal((l) => ({ ...l, lastRead: new Date().toISOString() })),
       addLeg: async (pick: Pick, noteText: string) => { await call('add_leg', { p_card: card.id, p_pick: pick, p_note: noteText || null }); },
       removeLeg: async (legId: string) => { await call('remove_leg', { p_leg: legId }); },
+      /** Take someone off the card being viewed (they sit it out; their picks come off) or put them back. */
+      setOut: async (personId: string, out: boolean) => { await call('set_out', { p_card: card.id, p_person: personId, p_out: out }); },
+      /** Delete the card being viewed (open cards only); the app moves to the day's next card. */
+      deleteCard: async () => {
+        const gone = card.id;
+        const done = await call('delete_card', { p_card: gone });
+        if (done !== undefined) setLocal((l) => (l.cardId === gone ? { ...l, cardId: undefined } : l));
+      },
       publish: async () => { await call('lock_card', { p_card: card.id }); },
       saveRules: async (rules: Rules) => { await call('save_rules', { p_pool: pool.id, p_rules: rules }); },
       createPool: async (name: string, rules: Rules) => {

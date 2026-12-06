@@ -12,10 +12,16 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import Button from '@mui/material/Button';
+import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded';
+import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
+import { useState } from 'react';
 import type { Leg, Person } from '../domain/types';
 import { fmtPrice } from '../domain/odds';
 import { fmtTime } from '../domain/format';
-import { Caps, SmallPill } from './chrome';
+import { Caps, Sheet, SmallPill } from './chrome';
 import { ClosedPrice, PersonAvatar } from './bets';
 import { TOKENS } from '../theme/theme';
 
@@ -26,15 +32,17 @@ export interface CrewMember {
   /** Legs added / legs allowed. */
   picked: number;
   allowed: number;
+  /** Sitting this card out: shown faded at the end of the row. */
+  out?: boolean;
 }
 
 /** One circle: green ✓ when their legs are in, a dashed ring while waiting. */
 function CrewCircle({ m, onClick }: { m: CrewMember; onClick?: () => void }) {
-  const done = m.picked >= m.allowed;
+  const done = !m.out && m.picked >= m.allowed;
   const started = m.picked > 0;
   return (
-    <ButtonBase onClick={onClick} sx={{ flexDirection: 'column', width: 72, flexShrink: 0, borderRadius: 2, py: 0.5 }} aria-label={`${m.isMe ? 'You' : m.person.name}: ${done ? 'picked' : 'waiting'}`}>
-      <Box sx={{ position: 'relative', p: '3px', borderRadius: '50%', border: 2, borderStyle: done ? 'solid' : 'dashed', borderColor: done ? 'win.main' : started ? 'primary.main' : TOKENS.border }}>
+    <ButtonBase onClick={onClick} sx={{ flexDirection: 'column', width: 72, flexShrink: 0, borderRadius: 2, py: 0.5, opacity: m.out ? 0.5 : 1 }} aria-label={`${m.isMe ? 'You' : m.person.name}: ${m.out ? 'sitting out' : done ? 'picked' : 'waiting'}`}>
+      <Box sx={{ position: 'relative', p: '3px', borderRadius: '50%', border: 2, borderStyle: done || m.out ? 'solid' : 'dashed', borderColor: done ? 'win.main' : m.out ? 'transparent' : started ? 'primary.main' : TOKENS.border, filter: m.out ? 'grayscale(1)' : undefined }}>
         <PersonAvatar person={m.person} size={52} />
         {done && (
           <Box aria-hidden sx={{ position: 'absolute', right: -4, bottom: -2, width: 22, height: 22, borderRadius: '50%', bgcolor: 'win.main', color: '#fff', display: 'grid', placeItems: 'center', border: 2, borderColor: 'background.default' }}>
@@ -44,7 +52,7 @@ function CrewCircle({ m, onClick }: { m: CrewMember; onClick?: () => void }) {
       </Box>
       <Typography noWrap sx={{ mt: 0.75, fontSize: 14, fontWeight: 600, maxWidth: 70 }}>{m.isMe ? 'You' : m.person.name.split(' ')[0]}</Typography>
       <Typography sx={{ fontSize: 12, color: done ? 'win.main' : 'text.secondary' }}>
-        {done ? 'Picked' : m.allowed > 1 && started ? `${m.picked} of ${m.allowed}` : 'Waiting'}
+        {m.out ? 'Sitting out' : done ? 'Picked' : m.allowed > 1 && started ? `${m.picked} of ${m.allowed}` : 'Waiting'}
       </Typography>
     </ButtonBase>
   );
@@ -114,5 +122,85 @@ export function DeadlineRow({ text, onEdit }: { text: string; onEdit?: () => voi
       <Typography sx={{ flex: 1, fontSize: 16, fontWeight: 500 }}>{text}</Typography>
       {onEdit && <ButtonBase aria-label="Change the rules" onClick={onEdit} sx={{ width: 44, height: 44, borderRadius: 2, mr: -1 }}><EditOutlined sx={{ fontSize: 20 }} /></ButtonBase>}
     </Stack>
+  );
+}
+
+/** One row of a person sheet: icon, label, an optional line under it. */
+function SheetRow({ icon, label, detail, danger = false, onClick }: { icon: ReactNode; label: string; detail?: string; danger?: boolean; onClick?: () => void }) {
+  return (
+    <ButtonBase onClick={onClick} sx={{ width: '100%', justifyContent: 'flex-start', gap: 1.5, minHeight: 56, px: 0.5, borderRadius: 2, textAlign: 'left', color: danger ? 'loss.main' : 'text.primary' }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: 'background.panel', display: 'grid', placeItems: 'center', color: danger ? 'loss.main' : 'navy.main', flexShrink: 0 }}>{icon}</Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: 16.5, fontWeight: 600, color: 'inherit' }}>{label}</Typography>
+        {detail && <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{detail}</Typography>}
+      </Box>
+    </ButtonBase>
+  );
+}
+
+/**
+ * Tap someone in the crew row: their status on this card, and what you can do about it. Organizers can take anyone
+ * off the card (they sit it out: not waited on, not a missed card, their pick comes off); anyone can sit out
+ * themselves; a nudge goes out as a text from your own phone.
+ */
+export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, onProfile, onNudge, onSetOut, confirming: confirmingAtFirst = false }: {
+  member: CrewMember | null;
+  open: boolean;
+  /** "NBA moar", or "today’s card". */
+  cardName: string;
+  /** May the viewer take this person off the card (or put them back)? */
+  canSetOut: boolean;
+  onClose: () => void;
+  onProfile?: () => void;
+  /** Text them a nudge (only offered while they haven't picked). */
+  onNudge?: () => void;
+  onSetOut?: (out: boolean) => void;
+  /** Open on the "take off" confirmation (stories). */
+  confirming?: boolean;
+}) {
+  const [confirming, setConfirming] = useState(confirmingAtFirst);
+  if (!member) return null;
+  const first = member.isMe ? 'You' : member.person.name.split(' ')[0];
+  const done = member.picked >= member.allowed;
+  const status = member.out
+    ? `${member.isMe ? 'You’re' : `${first} is`} sitting ${cardName} out.`
+    : done ? `${member.isMe ? 'Your' : `${first}’s`} pick is in.`
+      : member.picked > 0 ? `${member.picked} of ${member.allowed} picks in.` : `${member.isMe ? 'You haven’t' : `${first} hasn’t`} picked yet.`;
+  const close = () => { setConfirming(false); onClose(); };
+  const picks = member.picked === 1 ? (member.isMe ? 'Your pick' : `${first}’s pick`) : `${member.isMe ? 'Your' : `${first}’s`} ${member.picked} picks`;
+
+  if (confirming) {
+    return (
+      <Sheet open={open} onClose={close} title={member.isMe ? `Sit out ${cardName}?` : `Take ${first} off ${cardName}?`}
+        footer={
+          <Stack spacing={1}>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setConfirming(false); onSetOut?.(true); onClose(); }} sx={{ minHeight: 52, fontSize: 17 }}>{member.isMe ? 'Sit this card out' : `Take ${first} off`}</Button>
+            <Button fullWidth onClick={() => setConfirming(false)} sx={{ minHeight: 44 }}>Keep {member.isMe ? 'me' : 'them'} on</Button>
+          </Stack>
+        }>
+        <Typography sx={{ fontSize: 16, mb: 1 }}>
+          {member.isMe ? 'Nobody waits on you' : `Nobody waits on ${first}`}, and this card won’t count as a missed card on {member.isMe ? 'your' : 'their'} record.
+          {member.picked > 0 && <Box component="span" sx={{ fontWeight: 600, color: 'pending.main' }}> {picks} come{member.picked === 1 ? 's' : ''} off the card.</Box>}
+        </Typography>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1 }}>{member.isMe ? 'You can' : `${first} can`} still jump back in before the card is locked: adding a pick puts {member.isMe ? 'you' : 'them'} back on.</Typography>
+      </Sheet>
+    );
+  }
+  return (
+    <Sheet open={open} onClose={close} title={member.isMe ? 'You' : member.person.name}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
+        <PersonAvatar person={member.person} size={52} />
+        <Box>
+          <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{member.person.name}{member.organizer ? ' · Organizer' : ''}</Typography>
+          <Typography sx={{ fontSize: 14.5, color: member.out ? 'text.secondary' : done ? 'win.main' : 'pending.main' }}>{status}</Typography>
+        </Box>
+      </Stack>
+      <Stack spacing={0.5}>
+        {onNudge && !member.isMe && !member.out && !done && <SheetRow icon={<ChatBubbleOutlineRounded />} label={`Nudge ${first}`} detail="Texts them the card from your phone" onClick={() => { onNudge(); close(); }} />}
+        {canSetOut && !member.out && <SheetRow danger icon={<PersonRemoveOutlined />} label={member.isMe ? 'Sit this card out' : `Take ${first} off this card`} detail={member.isMe ? 'You won’t be waited on' : 'They won’t be waited on or marked missed'} onClick={() => setConfirming(true)} />}
+        {canSetOut && member.out && <SheetRow icon={<PersonAddAlt1Outlined />} label={member.isMe ? 'I’m in after all' : `Put ${first} back on`} detail={member.isMe ? 'Back on the card, waiting on your pick' : 'Back on the card, waiting on their pick'} onClick={() => { onSetOut?.(false); close(); }} />}
+        {onProfile && <SheetRow icon={<PersonOutlineRounded />} label={member.isMe ? 'Your profile' : `${first}’s profile`} onClick={() => { onProfile(); close(); }} />}
+      </Stack>
+    </Sheet>
   );
 }

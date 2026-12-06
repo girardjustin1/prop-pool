@@ -15,7 +15,7 @@
 import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
-import { canAdd, canPublish, cardName, withCardRules } from '../domain/rules';
+import { canAdd, canDeleteCard, canPublish, canSetOut, cardName, withCardRules } from '../domain/rules';
 import { ACCOUNTS, CARDS, HISTORY, ME, NOW, PEOPLE, POOLS, TODAY, personById } from '../fixtures/pools';
 import { GAMES } from '../fixtures/games';
 import type { ProfileDraft } from '../screens/AuthScreens';
@@ -373,6 +373,7 @@ export function useProtoStore() {
           const c = viewing(x);
           if (!canAdd(c, withCardRules(poolOf(x), c), x.me, pick, x.now).ok) return null; // locked (or full) a moment ago
           c.legs.push({ id: `leg-${++legSeq}`, personId: x.me, pick, note: noteText || undefined, addedAt: x.now, result: 'pending' });
+          if (c.sittingOut?.includes(x.me)) c.sittingOut = c.sittingOut.filter((id) => id !== x.me); // adding a pick puts you back on
           note(x, `${first(x.me)} added ${pick.label}`, x.me);
           return x;
         }, 'The card was locked before your pick went in.'),
@@ -383,6 +384,29 @@ export function useProtoStore() {
           c.legs = c.legs.filter((l) => l.id !== legId);
           return x;
         }, 'The card is locked; picks can’t change now.'),
+      /** Take someone off the card being viewed, or put them back. Their picks come off with them. */
+      setOut: (personId: string, out: boolean) =>
+        update((x) => {
+          const c = viewing(x);
+          if (!canSetOut(c, withCardRules(poolOf(x), c), x.me, personId).ok) return null;
+          const now = new Set(c.sittingOut ?? []);
+          if (out) { now.add(personId); c.legs = c.legs.filter((l) => l.personId !== personId); } else now.delete(personId);
+          c.sittingOut = [...now];
+          if (out) note(x, personId === x.me ? `${first(x.me)} is sitting out ${cardName(c)}` : `${first(x.me)} took ${first(personId)} off ${cardName(c)}`, x.me);
+          return x;
+        }, 'The card is locked; the crew can’t change now.'),
+      /** Delete the card being viewed (open; organizer or whoever started it). The day keeps at least one card. */
+      deleteCard: () =>
+        update((x) => {
+          const c = viewing(x);
+          if (!canDeleteCard(c, withCardRules(poolOf(x), c), x.me).ok) return null;
+          const rest = dayCardsOf(x, x.poolId).filter((k) => k.id !== c.id);
+          x.cards[x.poolId] = rest[0] ?? { id: `c-${x.poolId}-${Date.now() % 1000000}`, poolId: x.poolId, date: TODAY, status: 'open', legs: [] };
+          x.extra[x.poolId] = rest.slice(1);
+          x.cardId = undefined;
+          note(x, `${first(x.me)} deleted ${cardName(c)}`, x.me);
+          return x;
+        }, 'Someone locked that card; it stays on the record.'),
       publish: () =>
         update((x) => {
           const c = viewing(x);

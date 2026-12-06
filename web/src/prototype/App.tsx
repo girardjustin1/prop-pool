@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import type { Sport } from '../domain/types';
-import { pickOf, roleOf, rulesChanges, withCardRules } from '../domain/rules';
+import { cardName, pickOf, roleOf, rulesChanges, waitingOn, withCardRules } from '../domain/rules';
 import { parseLink, type LinkTarget } from '../domain/invite';
 import { DEFAULT_RULES } from '../fixtures/pools';
 import { PhoneFrame, Sheet, type NavKey } from '../components/chrome';
@@ -114,7 +114,8 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [switcher, setSwitcher] = useState(false);
-  const [share, setShare] = useState<'group' | 'card' | null>(null);
+  /** The share sheet: a group invite, the card, or a nudge to one friend (texted from your own phone). */
+  const [share, setShare] = useState<'group' | 'card' | { nudge: string } | null>(null);
   const [member, setMember] = useState<string | null>(null);
   const [newCard, setNewCard] = useState(false);
   const [panel, setPanel] = useState(false);
@@ -356,7 +357,13 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
         onShare={() => setShare('card')}
         onPerson={(id) => push({ kind: 'profile', personId: id })}
         onRules={() => push({ kind: 'rules' })}
-        onNudge={(id) => setToast(`Nudged ${personOf(id).name.split(' ')[0]}`)}
+        onNudge={(id) => setShare({ nudge: id })}
+        onSetOut={(id, out) => {
+          actions.setOut(id, out);
+          const who = id === s.me ? null : personOf(id).name.split(' ')[0];
+          setToast(out ? (who ? `${who} is off ${cardName(card)}` : `You’re sitting out ${cardName(card)}`) : (who ? `${who} is back on` : 'You’re back on'));
+        }}
+        onDeleteCard={() => { const name = cardName(card); actions.deleteCard(); setToast(`${name} deleted`); }}
       />
     );
   }
@@ -416,7 +423,8 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
           open={!!share}
           pool={pool}
           me={me}
-          card={share === 'card' ? card : undefined}
+          card={share === 'card' || (share && typeof share === 'object') ? card : undefined}
+          nudge={share && typeof share === 'object' ? { to: personOf(share.nudge), waiting: waitingOn(card, withCardRules(pool, card)).length } : undefined}
           onClose={() => setShare(null)}
           onText={(body) => { textMessage(body); setShare(null); }}
           onShare={(text, url) => { nativeShare(text, url); setShare(null); }}

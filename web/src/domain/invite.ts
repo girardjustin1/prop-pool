@@ -28,6 +28,13 @@ export function cardMessage(card: Card, pool: Pool, sender: Person): string {
   return `${pool.name}’s card: ${card.legs.length} legs from ${people} of us${price !== null ? `, ${fmtPrice(price)} if it all hits` : ''}. Add yours: ${cardUrl(card.id, sender.handle)}`;
 }
 
+/** A nudge from the sender's own phone: "Danny, you're the last one on NBA moar…". */
+export function nudgeMessage(card: Card, pool: Pool, sender: Person, to: Person, waitingCount: number): string {
+  const where = card.name ? `${card.name} in ${pool.name}` : `${pool.name}’s card`;
+  const last = waitingCount === 1 ? 'You’re the last pick on' : 'Still need your pick on';
+  return `${to.name.split(' ')[0]}! ${last} ${where} (${card.legs.length} leg${card.legs.length === 1 ? '' : 's'} so far). Add yours: ${cardUrl(card.id, sender.handle)}`;
+}
+
 export type LinkTarget = { kind: 'join'; code: string; from?: string } | { kind: 'card'; cardId: string; from?: string };
 
 /** Read a shared link (full URL, a path, or the prototype's #/j/CODE form). */

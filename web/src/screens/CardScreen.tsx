@@ -14,13 +14,13 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import type { Card, Game, Person, Pool } from '../domain/types';
-import { canPublish, cardName, cardRuleChanges, legsBy, lockTime, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
+import { canDeleteCard, canPublish, canSetOut, cardName, cardRuleChanges, isOut, legsBy, lockTime, onCard, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
 import { CardSwitcher } from '../components/cards';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
 import { ActionBar, AppHeader, LiveBadge, Note, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
 import { SameGameNote, cardNumbers, hasSameGame } from '../components/bets';
-import { CrewRow, DeadlineRow, PersonBlock, type CrewMember } from '../components/crew';
+import { CrewPersonSheet, CrewRow, DeadlineRow, PersonBlock, type CrewMember } from '../components/crew';
 import { BetCard } from '../components/betcard';
 import { HeaderRight, TabBottom, type TabChrome } from './shell';
 
@@ -50,6 +50,16 @@ export interface CardScreenProps extends TabChrome {
   cards?: Card[];
   onPickCard?: (cardId: string) => void;
   onNewCard?: () => void;
+  /** Take someone off this card (they sit it out) or put them back. */
+  onSetOut?: (personId: string, out: boolean) => void;
+  /** Delete this card (open cards; organizers or whoever started it). */
+  onDeleteCard?: () => void;
+  /** Open with a crew member's sheet showing (stories). */
+  crewOpen?: string;
+  /** …on its "take off this card" step (stories). */
+  crewConfirm?: boolean;
+  /** Open on the delete confirmation (stories). */
+  deleteOpen?: boolean;
 }
 
 const Band = () => <Box sx={{ height: 10, bgcolor: 'background.panel', mt: 1 }} />;
@@ -70,6 +80,8 @@ export function CardScreen(p: CardScreenProps) {
   const many = p.cards !== undefined;
   const [publishOpen, setPublishOpen] = useState(p.publishOpen ?? false);
   const [nudged, setNudged] = useState<Set<string>>(new Set());
+  const [crewId, setCrewId] = useState<string | null>(p.crewOpen ?? null);
+  const [deleteOpen, setDeleteOpen] = useState(p.deleteOpen ?? false);
   const r = pool.rules;
   const organizer = roleOf(pool, me) === 'organizer';
   const open = card.status === 'open';
@@ -104,9 +116,16 @@ export function CardScreen(p: CardScreenProps) {
   }
 
   // ---- Building: the group order -----------------------------------------------------------
-  const crew: CrewMember[] = pool.members.map((m) => ({ person: personOf(m.personId), isMe: m.personId === me, organizer: m.role === 'organizer', picked: legsBy(card, m.personId).length, allowed: r.legsPerMember }));
-  crew.sort((a, b) => Number(b.isMe) - Number(a.isMe));
-  const others = pool.members.filter((m) => m.personId !== me);
+  // Everyone on the card first (you lead), then whoever is sitting it out, faded.
+  const crew: CrewMember[] = pool.members.map((m) => ({ person: personOf(m.personId), isMe: m.personId === me, organizer: m.role === 'organizer', picked: legsBy(card, m.personId).length, allowed: r.legsPerMember, out: isOut(card, m.personId) }));
+  crew.sort((a, b) => Number(!!a.out) - Number(!!b.out) || Number(b.isMe) - Number(a.isMe));
+  const playing = crew.filter((c) => !c.out);
+  const sittingOut = crew.filter((c) => c.out);
+  const meOut = isOut(card, me);
+  const others = onCard(card, pool).filter((m) => m.personId !== me);
+  const crewMember = crew.find((c) => c.person.id === crewId) ?? null;
+  const deletable = !!p.onDeleteCard && canDeleteCard(card, pool, me).ok;
+  const label = many ? cardName(card) : 'today’s card';
   const othersIn = others.filter((m) => legsBy(card, m.personId).length > 0).length;
   const waitingNames = waiting.map((id) => personOf(id).name.split(' ')[0]);
 
@@ -146,12 +165,22 @@ export function CardScreen(p: CardScreenProps) {
         onEdit={organizer ? p.onRules : undefined}
       />
 
-      <SectionTitle aside={`${crew.filter((c) => c.picked >= c.allowed).length} of ${crew.length} have picked`} action={p.onShare ? <SmallPill onClick={p.onShare} icon={<IosShareRounded sx={{ fontSize: 18 }} />}>Share card</SmallPill> : undefined}>The crew</SectionTitle>
-      <CrewRow members={crew} onInvite={p.onInvite} onPerson={p.onPerson} />
+      <SectionTitle aside={`${playing.filter((c) => c.picked >= c.allowed).length} of ${playing.length} have picked${sittingOut.length ? ` · ${sittingOut.length} sitting out` : ''}`} action={p.onShare ? <SmallPill onClick={p.onShare} icon={<IosShareRounded sx={{ fontSize: 18 }} />}>Share card</SmallPill> : undefined}>The crew</SectionTitle>
+      <CrewRow members={crew} onInvite={p.onInvite} onPerson={(id) => setCrewId(id)} />
+      {open && organizer && <Typography sx={{ px: 2, pb: 0.5, fontSize: 13, color: 'text.secondary' }}>Tap someone to nudge them or take them off this card.</Typography>}
       <Band />
 
       <SectionTitle action={open && left > 0 ? <SmallPill onClick={p.onAdd} icon={<AddRounded sx={{ fontSize: 20 }} />}>Add pick</SmallPill> : undefined}>Your pick{r.legsPerMember > 1 ? 's' : ''}</SectionTitle>
-      <PersonBlock person={personOf(me)} isMe legs={legsBy(card, me)} allowed={r.legsPerMember} closedIds={closedIds} onRemove={open ? p.onRemove : undefined} />
+      {meOut ? (
+        <PersonBlock person={personOf(me)} isMe legs={[]} allowed={r.legsPerMember}>
+          <Stack direction="row" spacing={1} sx={{ pl: 6.5, pt: 0.75, alignItems: 'center' }}>
+            <Typography sx={{ flex: 1, fontSize: 14, color: 'text.secondary' }}>You’re sitting this card out. Adding a pick puts you back on.</Typography>
+            {open && p.onSetOut && <SmallPill onClick={() => p.onSetOut?.(me, false)}>I’m in</SmallPill>}
+          </Stack>
+        </PersonBlock>
+      ) : (
+        <PersonBlock person={personOf(me)} isMe legs={legsBy(card, me)} allowed={r.legsPerMember} closedIds={closedIds} onRemove={open ? p.onRemove : undefined} />
+      )}
       <Band />
 
       <SectionTitle aside={`${othersIn} of ${others.length} have added a pick`}>Others in the group</SectionTitle>
@@ -168,15 +197,56 @@ export function CardScreen(p: CardScreenProps) {
           nudged={nudged.has(m.personId)}
         />
       ))}
+      {sittingOut.length > 0 && (
+        <Typography sx={{ px: 2, py: 1.25, fontSize: 14, color: 'text.secondary' }}>
+          Sitting this one out: {sittingOut.map((c) => (c.isMe ? 'you' : c.person.name.split(' ')[0])).join(', ')}
+        </Typography>
+      )}
       <Band />
 
       <Box sx={{ pt: 1.5 }}>
         <Row label="Legs" value={`${card.legs.length} of ${r.maxLegs}`} />
-        <Row label="Friends in" value={`${new Set(card.legs.map((l) => l.personId)).size} of ${pool.members.length}`} />
+        <Row label="Friends in" value={`${new Set(card.legs.map((l) => l.personId)).size} of ${playing.length}`} />
         <Row label="If every leg hits" value={price !== null ? fmtPrice(price) : '—'} strong />
       </Box>
       {hasSameGame(card) && <SameGameNote />}
       <Note>The price is the legs’ FanDuel prices multiplied, for fun; FanDuel’s own parlay price can differ. Nobody’s money goes through Prop Pool.</Note>
+      {deletable && (
+        <Box sx={{ px: 2, pb: 2 }}>
+          <Button fullWidth color="loss" onClick={() => setDeleteOpen(true)} sx={{ minHeight: 48, fontSize: 16 }}>Delete {many ? cardName(card) : 'this card'}</Button>
+        </Box>
+      )}
+
+      <CrewPersonSheet
+        key={crewId ?? 'none'}
+        open={!!crewMember}
+        member={crewMember}
+        cardName={label}
+        canSetOut={!!p.onSetOut && !!crewMember && canSetOut(card, pool, me, crewMember.person.id).ok}
+        confirming={p.crewConfirm}
+        onClose={() => setCrewId(null)}
+        onProfile={p.onPerson && crewMember ? () => p.onPerson?.(crewMember.person.id) : undefined}
+        onNudge={open && crewMember ? () => nudge(crewMember.person.id) : undefined}
+        onSetOut={crewMember ? (out) => p.onSetOut?.(crewMember.person.id, out) : undefined}
+      />
+      <Sheet
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={`Delete ${many ? cardName(card) : 'today’s card'}?`}
+        footer={
+          <Stack spacing={1}>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setDeleteOpen(false); p.onDeleteCard?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Delete card</Button>
+            <Button fullWidth onClick={() => setDeleteOpen(false)} sx={{ minHeight: 44 }}>Keep it</Button>
+          </Stack>
+        }
+      >
+        <Typography sx={{ fontSize: 16, mb: 1.5 }}>
+          {card.legs.length
+            ? `Its ${card.legs.length} pick${card.legs.length === 1 ? '' : 's'} from ${new Set(card.legs.map((l) => l.personId)).size} of you go with it, and it won’t count on anyone’s record.`
+            : 'Nobody has picked on it yet. It won’t count on anyone’s record.'}
+          {' '}This can’t be undone.
+        </Typography>
+      </Sheet>
 
       <Sheet
         open={publishOpen}
