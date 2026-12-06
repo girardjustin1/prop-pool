@@ -295,8 +295,8 @@ export function Sheet({ open, onClose, title, children, footer, full = false }: 
             <ButtonBase aria-label="Close" onClick={onClose} sx={{ width: 44, height: 44, borderRadius: 2, color: 'text.secondary' }}><CloseRounded /></ButtonBase>
           </Stack>
         )}
-        <Box sx={{ flex: full ? 1 : undefined, overflowY: 'auto', px: full ? 0 : 2, pt: full ? 0 : 1.5, pb: footer ? 1 : 3 }}>{children}</Box>
-        {footer && <Box sx={{ px: 2, pt: 1, pb: 3, borderTop: 1, borderColor: 'divider' }}>{footer}</Box>}
+        <Box sx={{ flex: full ? 1 : undefined, overflowY: 'auto', px: full ? 0 : 2, pt: full ? 0 : 1.5, pb: footer ? 1 : 'max(24px, calc(env(safe-area-inset-bottom, 0px) + 10px))' }}>{children}</Box>
+        {footer && <Box sx={{ px: 2, pt: 1, pb: 'max(24px, calc(env(safe-area-inset-bottom, 0px) + 10px))', borderTop: 1, borderColor: 'divider' }}>{footer}</Box>}
       </Box>
     </Box>
   );
@@ -304,5 +304,6 @@ export function Sheet({ open, onClose, title, children, footer, full = false }: 
 
 /** A pinned bar for a screen's main action (Uber Eats' "Go to checkout"). */
 export function ActionBar({ children }: { children: ReactNode }) {
-  return <Box sx={{ px: 2, py: 1.25, borderTop: 1, borderColor: 'divider', bgcolor: 'background.default' }}>{children}</Box>;
+  // Clear of the iPhone's home indicator, like the tab bar.
+  return <Box sx={{ px: 2, pt: 1.25, pb: 'max(10px, calc(env(safe-area-inset-bottom, 0px) + 6px))', borderTop: 1, borderColor: 'divider', bgcolor: 'background.default' }}>{children}</Box>;
 }
