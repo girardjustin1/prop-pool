@@ -12,6 +12,7 @@
  * person is told. Without the dev server (Storybook) it runs on this browser alone.
  * When Supabase is hooked up, this becomes Supabase Realtime; the screens don't change.
  */
+import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
 import { canAdd, canPublish } from '../domain/rules';
@@ -268,6 +269,22 @@ export function useProtoStore() {
       start: async (_phone: string): Promise<string | null> => null,
       verify: async (_code: string, phone: string): Promise<{ ok: true; existing: boolean } | { ok: false; error: string }> => ({ ok: true, existing: signInWithPhone(phone) === 'existing' }),
       resend: async (): Promise<string | null> => null,
+    },
+    /**
+     * FanDuel's betslip with every leg of a card. The real app asks the `fanduel-link` Edge Function; the sample
+     * says one leg was taken down, after a short wait, so every state can be seen.
+     */
+    fanduelSlip: async (cardId: string): Promise<SlipResult | { error: string }> => {
+      await new Promise((r) => setTimeout(r, 700));
+      const c = Object.values(shared.cards).find((x) => x.id === cardId);
+      const legs = c?.legs ?? [];
+      return {
+        url: legs.length > 1 ? 'https://sportsbook.fanduel.com/' : null,
+        found: Math.max(0, legs.length - 1),
+        total: legs.length,
+        legs: legs.map((l, i) => (i === 0 ? { legId: l.id, ok: false, reason: 'FanDuel isn’t offering this bet now' } : { legId: l.id, ok: true })),
+        madeAt: new Date().toISOString(),
+      };
     },
     /** A group by its invite code: the group, null (no such code) or undefined (still looking). */
     findPool: (code: string): Pool | null | undefined => (code.length >= 6 ? shared.pools.find((p) => p.code === code.toUpperCase()) ?? null : undefined),

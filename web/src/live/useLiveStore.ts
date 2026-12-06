@@ -22,6 +22,7 @@ import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
 import { setTokenGetter, supabase, todayET } from './supabase';
+import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 
 const SAFETY_POLL_MS = 15_000;
 
@@ -374,6 +375,20 @@ export function useLiveStore(): AppStore {
       if (!board.games.length) return 'No NFL, NBA or NHL games left on FanDuel today.';
       return `FanDuel prices via TheRundown, refreshed every minute.${when}`;
     })(),
+    /** FanDuel's betslip with every leg of a card, from the `fanduel-link` Edge Function (The Odds API's FanDuel ids). */
+    fanduelSlip: async (cardId: string): Promise<SlipResult | { error: string }> => {
+      try {
+        const r = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fanduel-link`, {
+          method: 'POST',
+          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cardId }),
+        });
+        const body = await r.json().catch(() => null);
+        return r.ok && body ? (body as SlipResult) : { error: body?.error ?? `FanDuel lookup failed (${r.status})` };
+      } catch {
+        return { error: 'No connection. Try again.' };
+      }
+    },
     ready: isLoaded && loaded,
     needsProfile: Boolean(isLoaded && isSignedIn && loaded && !data.hasProfile),
     noGroup: signedIn && myPools.length === 0,

@@ -1,8 +1,9 @@
 /**
  * Bet it yourself (optional). Prop Pool logs picks; it doesn't place or track anyone's money.
- * Anyone who wants to bet the card on their own gets each game's FanDuel page and the legs to
- * copy. There is no link that fills FanDuel's betslip (TheRundown gives FanDuel's market ids
- * but no selection ids — learned on Courtview), so the legs are added on FanDuel by hand.
+ * Anyone who wants to bet the card on their own taps once: FanDuel opens with every leg in its betslip
+ * (FanDuel's ids come from The Odds API, via the `fanduel-link` Edge Function; tested 12-06). FanDuel groups the
+ * legs into same-game parlays and prices the bet. Legs FanDuel no longer offers are named, and each game's
+ * FanDuel page stays below as the fallback.
  */
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,6 +12,9 @@ import Typography from '@mui/material/Typography';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import LinkOffRounded from '@mui/icons-material/LinkOffRounded';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import CircularProgress from '@mui/material/CircularProgress';
+import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import type { Card, Game, Person, Pool } from '../domain/types';
 import { fmtPrice, parlayAmerican } from '../domain/odds';
 import { fmtKickoff } from '../domain/format';
@@ -26,6 +30,62 @@ export interface PlaceScreenProps {
   onBack?: () => void;
   onCopy?: (text: string) => void;
   onOpenFanDuel?: (url: string) => void;
+  /** FanDuel's betslip with every leg: looking, the answer, or why it failed. None: the section doesn't show. */
+  slip?: SlipState;
+  onRetrySlip?: () => void;
+}
+
+export type SlipState = { status: 'loading' } | { status: 'ready'; result: SlipResult } | { status: 'error'; message: string };
+
+/** The one-tap section: "Open all 9 legs in FanDuel", or which legs FanDuel no longer offers. */
+function SlipSection({ slip, card, onOpen, onRetry }: { slip: SlipState; card: Card; onOpen?: (url: string) => void; onRetry?: () => void }) {
+  if (slip.status === 'loading') {
+    return (
+      <Box sx={{ px: 2, pt: 2 }}>
+        <Button fullWidth variant="contained" disabled startIcon={<CircularProgress size={18} color="inherit" />} sx={{ minHeight: 52, fontSize: 17 }}>Finding the legs on FanDuel…</Button>
+      </Box>
+    );
+  }
+  if (slip.status === 'error') {
+    return (
+      <Box sx={{ px: 2, pt: 2 }}>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1 }}>{slip.message}</Typography>
+        <Button fullWidth variant="outlined" onClick={onRetry} sx={{ minHeight: 48 }}>Try again</Button>
+      </Box>
+    );
+  }
+  const r = slip.result;
+  const labelOf = (legId: string) => card.legs.find((l) => l.id === legId)?.pick.label ?? 'A leg';
+  const missing = r.legs.filter((l) => !l.ok);
+  const moved = r.legs.filter((l) => l.ok && l.moved);
+  return (
+    <Box sx={{ px: 2, pt: 2 }}>
+      {r.url ? (
+        <Button fullWidth variant="contained" endIcon={<OpenInNewRounded />} onClick={() => onOpen?.(r.url!)} sx={{ minHeight: 52, fontSize: 17 }}>
+          {r.found === r.total ? `Open all ${r.total} legs in FanDuel` : `Open ${r.found} of ${r.total} legs in FanDuel`}
+        </Button>
+      ) : (
+        <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{r.capped ? 'FanDuel lookups are paused for today.' : 'None of these legs can go to FanDuel’s betslip right now.'} Use each game’s FanDuel page below.</Typography>
+      )}
+      {r.url && <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.75, lineHeight: 1.45 }}>FanDuel opens with the legs in its betslip, grouped into same-game parlays, at its own price. Nothing is bet until you place it.</Typography>}
+      {(missing.length > 0 || moved.length > 0) && (
+        <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 3, bgcolor: 'rgba(196,122,0,0.08)' }}>
+          {missing.map((l) => (
+            <Stack key={l.legId} direction="row" spacing={1} sx={{ alignItems: 'flex-start', py: 0.4 }}>
+              <WarningAmberRounded sx={{ fontSize: 18, color: 'pending.main', mt: 0.2 }} />
+              <Typography sx={{ fontSize: 14, lineHeight: 1.35 }}><b>{labelOf(l.legId)}</b> isn’t in the link. {l.reason}.</Typography>
+            </Stack>
+          ))}
+          {moved.map((l) => (
+            <Stack key={l.legId} direction="row" spacing={1} sx={{ alignItems: 'flex-start', py: 0.4 }}>
+              <WarningAmberRounded sx={{ fontSize: 18, color: 'pending.main', mt: 0.2 }} />
+              <Typography sx={{ fontSize: 14, lineHeight: 1.35 }}><b>{labelOf(l.legId)}</b>: the line moved at FanDuel. Check it in the betslip.</Typography>
+            </Stack>
+          ))}
+        </Box>
+      )}
+    </Box>
+  );
 }
 
 /** The legs as plain text, to paste in the group chat or keep beside FanDuel. */
@@ -47,7 +107,9 @@ export function PlaceScreen(p: PlaceScreenProps) {
 
   return (
     <Screen top={<AppHeader title="Bet it yourself" subtitle={`${pool.name} · ${card.legs.length} legs · ${byGame.size} games`} onBack={p.onBack} />}>
-      <Note>Optional. Prop Pool only logs the group’s picks; it doesn’t place or track bets. If you want to bet the card, FanDuel opens on each game’s page and you add the legs there.</Note>
+      <Note>Optional. Prop Pool only logs the group’s picks; it doesn’t place or track bets.</Note>
+      {p.slip && <SlipSection slip={p.slip} card={card} onOpen={p.onOpenFanDuel} onRetry={p.onRetrySlip} />}
+      {p.slip && <SectionTitle aside="If a leg didn’t make it, add it from its game">Game by game</SectionTitle>}
       <Box sx={{ px: 2, pt: 1.5 }}>
         <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={() => p.onCopy?.(legsText(card, pool.name, p.personOf))}>Copy the legs</Button>
       </Box>

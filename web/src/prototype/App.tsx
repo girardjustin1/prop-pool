@@ -3,7 +3,7 @@
  * frame with a control panel beside it; on a phone it fills the screen (the ⚙ button opens
  * the panel). Links like #/j/SWEAT6?from=alex open the invite page, as a shared link would.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
@@ -24,7 +24,8 @@ import { PhoneFrame, Sheet, type NavKey } from '../components/chrome';
 import { CardScreen } from '../screens/CardScreen';
 import { AddPickSheet, BoardScreen, GameScreen, SearchSheet, type Picked } from '../screens/BoardScreens';
 import { BetsScreen, MemberScreen, RecordScreen } from '../screens/BetsRecord';
-import { PlaceScreen } from '../screens/PlaceScreen';
+import { PlaceScreen, type PlaceScreenProps, type SlipState } from '../screens/PlaceScreen';
+import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import { InboxScreen, JoinScreen, MemberSheet, PoolScreen, PoolSwitcherSheet, RulesScreen } from '../screens/PoolScreens';
 import { CardLandingScreen, CodeScreen, InviteLandingScreen, LoadingScreen, NoGroupScreen, PhoneScreen, SetupScreen, WelcomeScreen, emptyDraft, type ProfileDraft } from '../screens/AuthScreens';
 import { EditProfileScreen, ProfileScreen, ShareSheet } from '../screens/ProfileScreens';
@@ -275,7 +276,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (openGame) {
     screen = <GameScreen {...ctx} {...chrome} personOf={personOf} game={openGame} priceNote={store.priceNote} onBack={pop} onPick={setPicked} />;
   } else if (top?.kind === 'place') {
-    screen = <PlaceScreen card={card} pool={pool} me={s.me} games={store.games} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => (store.demo ? setToast(`Sample link. Live, this opens FanDuel: ${url.split('/').pop()}`) : window.open(url, '_blank', 'noopener'))} />;
+    screen = <PlaceRoute fetchSlip={store.fanduelSlip} card={card} pool={pool} me={s.me} games={store.games} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => (store.demo ? setToast('Sample card: live, this opens FanDuel with the legs in its betslip.') : window.open(url, '_blank', 'noopener'))} />;
   } else if (top?.kind === 'rules') {
     screen = <RulesScreen rules={pool.rules} poolName={pool.name} onBack={pop} onSave={(r) => { actions.saveRules(r); pop(); setToast('Rules saved'); }} />;
   } else if (top?.kind === 'create') {
@@ -425,4 +426,23 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
       {store.demo && <Fab size="small" aria-label="Prototype controls" onClick={() => setPanel(true)} sx={{ position: 'fixed', left: 8, top: 'calc(env(safe-area-inset-top) + 76px)', opacity: 0.6, width: 36, height: 36, minHeight: 36 }}><SettingsRounded /></Fab>}
     </Box>
   );
+}
+
+/** "Bet it yourself" with FanDuel's betslip link: asks for it on open and again when the card's legs change. */
+function PlaceRoute({ fetchSlip, ...p }: PlaceScreenProps & { fetchSlip: (cardId: string) => Promise<SlipResult | { error: string }> }) {
+  const [slip, setSlip] = useState<SlipState>({ status: 'loading' });
+  const legsKey = p.card.legs.map((l) => l.id).join(',');
+  // The store makes a new function each render: keep the latest without asking FanDuel again.
+  const fetchRef = useRef(fetchSlip);
+  fetchRef.current = fetchSlip;
+  const cardId = p.card.id;
+  const load = useCallback(() => {
+    setSlip({ status: 'loading' });
+    let live = true;
+    fetchRef.current(cardId).then((r) => { if (live) setSlip('error' in r ? { status: 'error', message: r.error } : { status: 'ready', result: r }); });
+    return () => { live = false; };
+    // legsKey: ask again when the legs change.
+  }, [cardId, legsKey]);
+  useEffect(() => load(), [load]);
+  return <PlaceScreen {...p} slip={slip} onRetrySlip={load} />;
 }

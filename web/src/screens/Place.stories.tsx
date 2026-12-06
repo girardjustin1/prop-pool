@@ -19,3 +19,27 @@ export const PlaceNoLink: S = {
   },
 };
 
+
+// ---- One tap to FanDuel's betslip (12-06) ---------------------------------------------------
+const C = CARDS.published;
+const result = (missing: Record<string, string> = {}, moved: string[] = []) => ({
+  status: 'ready' as const,
+  result: {
+    url: 'https://sportsbook.fanduel.com/addToBetslip?marketId[0]=42.1&selectionId[0]=1',
+    found: C.legs.length - Object.keys(missing).length,
+    total: C.legs.length,
+    legs: C.legs.map((l) => (missing[l.id] ? { legId: l.id, ok: false, reason: missing[l.id] } : { legId: l.id, ok: true, ...(moved.includes(l.id) ? { moved: true } : {}) })),
+    madeAt: NOW,
+  },
+});
+export const SlipAll: S = { name: 'FanDuel betslip · every leg', render: () => <PlaceScreen {...place} card={C} slip={result()} /> };
+export const SlipSome: S = {
+  name: 'FanDuel betslip · a leg FanDuel took down',
+  render: () => <PlaceScreen {...place} card={C} slip={result({ [C.legs[2].id]: 'FanDuel isn’t offering this bet now' }, [C.legs[4].id])} />,
+};
+export const SlipLoading: S = { name: 'FanDuel betslip · looking', render: () => <PlaceScreen {...place} card={C} slip={{ status: 'loading' }} /> };
+export const SlipError: S = { name: 'FanDuel betslip · no connection', render: () => <PlaceScreen {...place} card={C} slip={{ status: 'error', message: 'No connection. Try again.' }} /> };
+export const SlipNone: S = {
+  name: 'FanDuel betslip · games already started',
+  render: () => <PlaceScreen {...place} card={C} slip={{ status: 'ready', result: { url: null, found: 0, total: C.legs.length, legs: C.legs.map((l) => ({ legId: l.id, ok: false, reason: 'Game started' })), madeAt: NOW } }} />,
+};
