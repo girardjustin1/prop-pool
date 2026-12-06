@@ -71,8 +71,8 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
   };
   return (
     <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', opacity: started ? 0.5 : 1 }}>
-      <ButtonBase onClick={onOpen} sx={{ display: 'flex', justifyContent: 'flex-start', minHeight: 32, borderRadius: 1, color: 'primary.dark', gap: 0.25 }}>
-        <Typography sx={{ fontSize: 15.5, color: 'inherit' }} noWrap>{teamLabel(game.away)} @ {teamLabel(game.home)}</Typography>
+      <ButtonBase onClick={onOpen} sx={{ display: 'flex', justifyContent: 'flex-start', maxWidth: '100%', minHeight: 32, borderRadius: 1, color: 'primary.dark', gap: 0.25 }}>
+        <Typography sx={{ fontSize: 15.5, color: 'inherit', minWidth: 0 }} noWrap>{teamLabel(game.away)} @ {teamLabel(game.home)}</Typography>
         <ChevronRightRounded sx={{ fontSize: 20 }} />
       </ButtonBase>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
