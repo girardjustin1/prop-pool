@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardName, cardRuleChanges, slotsLeft, withCardRules } from './rules';
+import { cardName, cardRuleChanges, rulesChanges, slotsLeft, withCardRules } from './rules';
 import { CARDS, ME, POOLS } from '../fixtures/pools';
 
 const pool = POOLS[0];
@@ -22,5 +22,9 @@ describe('more than one card a day', () => {
     expect(cardRuleChanges(pool, CARDS.empty)).toEqual([]);
     expect(cardRuleChanges(pool, { ...CARDS.empty, rules: { sports: ['NBA'], legsPerMember: 2 } })).toEqual(['NBA only', '2 legs each']);
     expect(cardRuleChanges(pool, { ...CARDS.empty, rules: { minPrice: 200, maxPrice: null } })).toEqual(['+200 or longer']);
+  });
+  it('keeps only what a card changes from the group’s rules', () => {
+    expect(rulesChanges(pool.rules, pool.rules)).toEqual({});
+    expect(rulesChanges(pool.rules, { ...pool.rules, sports: ['NBA'], maxPrice: null })).toEqual({ sports: ['NBA'], maxPrice: null });
   });
 });

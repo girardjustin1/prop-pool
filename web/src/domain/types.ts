@@ -174,6 +174,8 @@ export interface Card {
   name?: string;
   /** Rules this card changes from the group's (a card can be "NBA only, 1 leg each"). None: the group's rules. */
   rules?: Partial<Rules>;
+  /** Who started it (a group's extra cards). */
+  createdBy?: string;
   legs: Leg[];
   publishedAt?: string;
   publishedBy?: string;

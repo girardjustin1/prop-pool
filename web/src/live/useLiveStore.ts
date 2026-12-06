@@ -85,7 +85,7 @@ interface ProfileRow { id: string; name: string; handle: string; color: string; 
 interface PoolRow { id: string; name: string; code: string; rules: Rules; created_by: string }
 interface MemberRow { pool_id: string; person_id: string; role: Role; joined_at: string }
 interface LegRow { id: string; card_id: string; person_id: string; pick: Pick; note: string | null; added_at: string; result: Leg['result'] }
-interface CardRow { id: string; pool_id: string; date: string; status: Card['status']; published_at: string | null; published_by: string | null; legs?: LegRow[] }
+interface CardRow { id: string; pool_id: string; date: string; status: Card['status']; published_at: string | null; published_by: string | null; name?: string | null; rules?: Partial<Rules> | null; created_by?: string | null; created_at?: string; legs?: LegRow[] }
 
 const toPerson = (r: ProfileRow): Person => ({
   id: r.id, name: r.name, handle: r.handle, color: r.color, photoUrl: r.photo_url ?? undefined, bio: r.bio ?? undefined,
@@ -94,6 +94,7 @@ const toPerson = (r: ProfileRow): Person => ({
 const toLeg = (r: LegRow): Leg => ({ id: r.id, personId: r.person_id, pick: r.pick, note: r.note ?? undefined, addedAt: r.added_at, result: r.result });
 const toCard = (r: CardRow): Card => ({
   id: r.id, poolId: r.pool_id, date: r.date, status: r.status, publishedAt: r.published_at ?? undefined, publishedBy: r.published_by ?? undefined,
+  name: r.name ?? undefined, rules: r.rules && Object.keys(r.rules).length ? r.rules : undefined, createdBy: r.created_by ?? undefined,
   legs: (r.legs ?? []).map(toLeg).sort((a, b) => a.addedAt.localeCompare(b.addedAt)),
 });
 
@@ -108,12 +109,15 @@ const NO_CARD: Card = { id: '', poolId: '', date: '', status: 'open', legs: [] }
 interface Loaded {
   people: Person[];
   pools: Pool[];
+  /** Today's first card per group. */
   cards: Record<string, Card>;
+  /** All of today's cards per group, in the order they were started. */
+  dayCards: Record<string, Card[]>;
   history: Record<string, Card[]>;
   notify: NotifySettings;
   hasProfile: boolean;
 }
-const EMPTY: Loaded = { people: [], pools: [], cards: {}, history: {}, notify: DEFAULT_NOTIFY, hasProfile: false };
+const EMPTY: Loaded = { people: [], pools: [], cards: {}, dayCards: {}, history: {}, notify: DEFAULT_NOTIFY, hasProfile: false };
 
 /** Clerk errors carry a list of codes and messages; this gets a sentence a person can read. */
 function clerkText(e: unknown): { codes: string[]; text: string } {
@@ -123,7 +127,7 @@ function clerkText(e: unknown): { codes: string[]; text: string } {
   return { codes, text };
 }
 
-function readLocal(): { poolId: string; lastRead: string } {
+function readLocal(): { poolId: string; lastRead: string; cardId?: string } {
   try { return { poolId: '', lastRead: '', ...JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '{}') }; } catch { return { poolId: '', lastRead: '' }; }
 }
 
@@ -176,12 +180,15 @@ export function useLiveStore(): AppStore {
       ? ((await supabase.from('cards').select('*, legs(*)').in('pool_id', poolRows.map((p) => p.id)).order('date', { ascending: false }).limit(400)).data ?? []) as CardRow[]
       : [];
     const cards: Record<string, Card> = {};
+    const dayCards: Record<string, Card[]> = {};
     const history: Record<string, Card[]> = {};
-    for (const p of poolRows) history[p.id] = [];
-    for (const c of cardRows) {
-      if (c.date === today) cards[c.pool_id] = toCard(c);
+    for (const p of poolRows) { history[p.id] = []; dayCards[p.id] = []; }
+    // Today's cards oldest first (the day's first card leads); every earlier card counts on the record.
+    for (const c of [...cardRows].sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))) {
+      if (c.date === today) dayCards[c.pool_id]?.push(toCard(c));
       else if (c.date < today) history[c.pool_id]?.push(toCard(c));
     }
+    for (const p of poolRows) { if (dayCards[p.id][0]) cards[p.id] = dayCards[p.id][0]; history[p.id].sort((a, b) => b.date.localeCompare(a.date)); }
     const profileRows = (people.data ?? []) as ProfileRow[];
     setData({
       people: profileRows.map(toPerson),
@@ -190,6 +197,7 @@ export function useLiveStore(): AppStore {
         members: memberRows.filter((m) => m.pool_id === p.id).map((m) => ({ personId: m.person_id, role: m.role, joinedAt: todayET(new Date(m.joined_at)) })),
       })),
       cards,
+      dayCards,
       history,
       notify: (settings.data?.notify as NotifySettings | undefined) ?? DEFAULT_NOTIFY,
       hasProfile: profileRows.some((r) => r.id === userId),
@@ -216,7 +224,8 @@ export function useLiveStore(): AppStore {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' }, (e) => {
         const row = e.new as Partial<CardRow>;
-        if (e.eventType === 'UPDATE' && row.status === 'published' && row.published_by && row.published_by !== userId) say(`${first(row.published_by)} locked the card`);
+        if (e.eventType === 'UPDATE' && row.status === 'published' && row.published_by && row.published_by !== userId) say(`${first(row.published_by)} locked ${row.name ?? 'the card'}`);
+        if (e.eventType === 'INSERT' && row.name && row.created_by && row.created_by !== userId) say(`${first(row.created_by)} started ${row.name}`);
         soon();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_members' }, soon)
@@ -260,26 +269,27 @@ export function useLiveStore(): AppStore {
   const me = userId ?? '';
   const myPools = data.pools.filter((p) => p.members.some((m) => m.personId === me));
   const pool = myPools.find((p) => p.id === local.poolId) ?? myPools[0] ?? NO_POOL;
-  const card = data.cards[pool.id] ?? NO_CARD;
+  const todayCards = data.dayCards[pool.id] ?? [];
+  const card = todayCards.find((c) => c.id === local.cardId) ?? todayCards[0] ?? NO_CARD;
   const personOf = useCallback((id: string): Person => data.people.find((p) => p.id === id) ?? unknownPerson(id), [data.people]);
 
   // Inbox: today's picks and locks across your groups, newest first.
   const inbox: InboxItem[] = useMemo(() => {
     const items: InboxItem[] = [];
-    for (const p of myPools) {
-      const c = data.cards[p.id];
-      if (!c) continue;
-      for (const l of c.legs) items.push({ id: `leg-${l.id}`, personId: l.personId, text: `${personOf(l.personId).name.split(' ')[0]} added ${l.pick.label} to ${p.name}`, at: l.addedAt, unread: l.personId !== me && l.addedAt > local.lastRead });
-      if (c.publishedAt) items.push({ id: `lock-${c.id}`, personId: c.publishedBy, text: `${c.publishedBy ? personOf(c.publishedBy).name.split(' ')[0] : 'An organizer'} locked ${p.name}’s card: ${c.legs.length} legs.`, at: c.publishedAt, unread: c.publishedBy !== me && c.publishedAt > local.lastRead });
+    for (const p of myPools) for (const c of data.dayCards[p.id] ?? []) {
+      const where = c.name ? `${p.name} · ${c.name}` : p.name;
+      for (const l of c.legs) items.push({ id: `leg-${l.id}`, personId: l.personId, text: `${personOf(l.personId).name.split(' ')[0]} added ${l.pick.label} to ${where}`, at: l.addedAt, unread: l.personId !== me && l.addedAt > local.lastRead });
+      if (c.publishedAt) items.push({ id: `lock-${c.id}`, personId: c.publishedBy, text: `${c.publishedBy ? personOf(c.publishedBy).name.split(' ')[0] : 'An organizer'} locked ${c.name ? `${where}` : `${p.name}’s card`}: ${c.legs.length} legs.`, at: c.publishedAt, unread: c.publishedBy !== me && c.publishedAt > local.lastRead });
     }
     return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
-  }, [myPools, data.cards, personOf, me, local.lastRead]);
+  }, [myPools, data.dayCards, personOf, me, local.lastRead]);
 
   const account: Account | undefined = isSignedIn ? { personId: me, phone: user?.primaryPhoneNumber?.phoneNumber ?? '', notify: data.notify } : undefined;
   const signedIn = Boolean(isSignedIn && data.hasProfile);
   const s: ProtoState = {
     people: data.people, accounts: account ? [account] : [], pools: data.pools, cards: data.cards, history: data.history,
-    now, inbox, signedIn, me, poolId: pool.id,
+    extra: Object.fromEntries(Object.entries(data.dayCards).map(([id, list]) => [id, list.slice(1)])),
+    now, inbox, signedIn, me, poolId: pool.id, cardId: card.id,
   };
 
   // Look up groups by invite code (for links and the Join screen), once per code.
@@ -358,6 +368,7 @@ export function useLiveStore(): AppStore {
     s,
     pool,
     card,
+    todayCards,
     personOf,
     account,
     live,
@@ -436,7 +447,12 @@ export function useLiveStore(): AppStore {
         await user?.delete().catch(() => say('Your profile is gone, but the sign-in couldn’t be removed. Sign out and ask the organizer.'));
         setData(EMPTY);
       },
-      switchPool: (poolId: string) => setLocal((l) => ({ ...l, poolId })),
+      switchPool: (poolId: string) => setLocal((l) => ({ ...l, poolId, cardId: undefined })),
+      selectCard: (cardId: string) => setLocal((l) => ({ ...l, cardId })),
+      newCard: async (name: string, rules?: Partial<Rules>) => {
+        const made = (await call('create_card', { p_pool: pool.id, p_name: name, p_rules: rules && Object.keys(rules).length ? rules : null, p_date: todayET() })) as CardRow | undefined | null;
+        if (made?.id) setLocal((l) => ({ ...l, cardId: made.id }));
+      },
       readInbox: () => setLocal((l) => ({ ...l, lastRead: new Date().toISOString() })),
       addLeg: async (pick: Pick, noteText: string) => { await call('add_leg', { p_card: card.id, p_pick: pick, p_note: noteText || null }); },
       removeLeg: async (legId: string) => { await call('remove_leg', { p_leg: legId }); },

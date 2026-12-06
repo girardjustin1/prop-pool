@@ -1,5 +1,5 @@
 /**
- * Concept (12-06): a group runs more than one card a day. Anyone in the group starts a new card from the Group tab
+ * More than one card a day (built 12-06): a group runs several cards side by side. Anyone in the group starts a new card from the Group tab
  * (or the Card tab's switcher); each card has its own picks, its own lock and, if they want, its own rules.
  * Sample data only.
  */
@@ -12,7 +12,7 @@ import { CARDS, ME, personById } from '../fixtures/pools';
 import type { Card } from '../domain/types';
 import { AFTER_LOCK, base, phone, pool } from './storyKit';
 
-const meta: Meta = { title: 'Concepts/Multiple cards', decorators: [phone], parameters: { layout: 'fullscreen' } };
+const meta: Meta = { title: 'Screens/Multiple cards', decorators: [phone], parameters: { layout: 'fullscreen' } };
 export default meta;
 type S = StoryObj;
 

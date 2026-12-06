@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import type { Sport } from '../domain/types';
-import { pickOf, roleOf } from '../domain/rules';
+import { pickOf, roleOf, rulesChanges, withCardRules } from '../domain/rules';
 import { parseLink, type LinkTarget } from '../domain/invite';
 import { DEFAULT_RULES } from '../fixtures/pools';
 import { PhoneFrame, Sheet, type NavKey } from '../components/chrome';
@@ -29,12 +29,14 @@ import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts'
 import { InboxScreen, JoinScreen, MemberSheet, PoolScreen, PoolSwitcherSheet, RulesScreen } from '../screens/PoolScreens';
 import { CardLandingScreen, CodeScreen, InviteLandingScreen, LoadingScreen, NoGroupScreen, PhoneScreen, SetupScreen, WelcomeScreen, emptyDraft, type ProfileDraft } from '../screens/AuthScreens';
 import { EditProfileScreen, ProfileScreen, ShareSheet } from '../screens/ProfileScreens';
-import { useProtoStore, type AppStore, type Preset } from './store';
+import { dayCardsOf, useProtoStore, type AppStore, type Preset } from './store';
+import { NewCardSheet } from '../components/cards';
 
 type Route =
   | { kind: 'game'; gameId: string }
   | { kind: 'place' }
   | { kind: 'rules' }
+  | { kind: 'cardRules'; name: string }
   | { kind: 'create' }
   | { kind: 'join' }
   | { kind: 'inbox' }
@@ -114,6 +116,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const [switcher, setSwitcher] = useState(false);
   const [share, setShare] = useState<'group' | 'card' | null>(null);
   const [member, setMember] = useState<string | null>(null);
+  const [newCard, setNewCard] = useState(false);
   const [panel, setPanel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
@@ -146,18 +149,21 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const top = stack.at(-1);
   const unread = s.inbox.filter((i) => i.unread).length;
   const me = personOf(s.me);
-  const ctx = { pool, card, me: s.me, now: s.now };
-  const chrome = { onNav: (k: NavKey) => { setTab(k); setStack([]); }, onSwitchPool: () => setSwitcher(true), onInbox: () => push({ kind: 'profile', personId: s.me }), unread };
+  // Picks follow the card's own rules when it has them ("NBA only"); the group's rules stay the group's.
+  const ctx = { pool: withCardRules(pool, card), card, me: s.me, now: s.now };
+  const todayCards = store.todayCards;
+  const chrome = { onNav: (k: NavKey) => { setTab(k); setStack([]); }, onSwitchPool: () => setSwitcher(true), onInbox: () => push({ kind: 'profile', personId: s.me }), unread, moreCards: Math.max(0, todayCards.length - 1) };
   const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); setToast('Copied'); };
   const openSearch = (q = '') => { setSearchQuery(q); setSearchOpen(true); };
   // Back to the plain address once a link is used (keeping ?live on this Mac).
   const clearLink = () => { setLink(null); window.history.replaceState(null, '', new URLSearchParams(window.location.search).has('live') ? '/?live' : '/'); };
   const myPools = s.pools.filter((p) => p.members.some((m) => m.personId === s.me));
-  const settledOf = (poolId: string) => [...(s.cards[poolId]?.status === 'settled' ? [s.cards[poolId]] : []), ...(s.history[poolId] ?? [])];
+  // Every card counts on the record (owner, 12-06): today's settled cards, then earlier ones.
+  const settledOf = (poolId: string) => [...dayCardsOf(s, poolId).filter((c) => c.status === 'settled'), ...(s.history[poolId] ?? [])];
   const history = s.history[pool.id] ?? [];
   const settled = settledOf(pool.id);
   const taken = s.people.map((p) => p.handle).filter((h) => h !== me.handle);
-  const linkPool = link?.kind === 'join' ? store.findPool(link.code) ?? null : link?.kind === 'card' ? s.pools.find((p) => s.cards[p.id]?.id === link.cardId) ?? null : null;
+  const linkPool = link?.kind === 'join' ? store.findPool(link.code) ?? null : link?.kind === 'card' ? s.pools.find((p) => dayCardsOf(s, p.id).some((c) => c.id === link.cardId)) ?? null : null;
   const linkInviter = link?.from ? s.people.find((p) => p.handle === link.from) : undefined;
   const startPhone = () => { setPhoneInput(''); setCode(''); setAuthError(null); setAuth('phone'); };
   const joinLinkedPool = () => {
@@ -260,7 +266,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
       const found = store.findPool(joinCode);
       screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personOf} onBack={() => setAuth('welcome')} onJoin={() => { if (found) { setLink({ kind: 'join', code: found.code }); startPhone(); } }} />;
     } else if (link?.kind === 'card' && linkPool) {
-      screen = <CardLandingScreen card={s.cards[linkPool.id]} pool={linkPool} personOf={personOf} inviter={linkInviter} onJoin={() => { setLink({ kind: 'join', code: linkPool.code, from: link.from }); startPhone(); }} />;
+      screen = <CardLandingScreen card={(link.kind === 'card' && dayCardsOf(s, linkPool.id).find((c) => c.id === link.cardId)) || s.cards[linkPool.id]} pool={linkPool} personOf={personOf} inviter={linkInviter} onJoin={() => { setLink({ kind: 'join', code: linkPool.code, from: link.from }); startPhone(); }} />;
     } else if (link) {
       screen = <InviteLandingScreen pool={linkPool} inviter={linkInviter} card={linkPool ? s.cards[linkPool.id] : undefined} personOf={personOf} onJoin={startPhone} onLogIn={startPhone} onBack={clearLink} />;
     } else {
@@ -279,6 +285,9 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
     screen = <PlaceRoute fetchSlip={store.fanduelSlip} card={card} pool={pool} me={s.me} games={store.games} personOf={personOf} onBack={pop} onCopy={copy} onOpenFanDuel={(url) => (store.demo ? setToast('Sample card: live, this opens FanDuel with the legs in its betslip.') : window.open(url, '_blank', 'noopener'))} />;
   } else if (top?.kind === 'rules') {
     screen = <RulesScreen rules={pool.rules} poolName={pool.name} onBack={pop} onSave={(r) => { actions.saveRules(r); pop(); setToast('Rules saved'); }} />;
+  } else if (top?.kind === 'cardRules') {
+    const name = top.name;
+    screen = <RulesScreen forCard={name} poolName={pool.name} rules={pool.rules} onBack={pop} onSave={(r) => { actions.newCard(name, rulesChanges(pool.rules, r)); setStack([]); setTab('card'); setToast(`${name} started`); }} />;
   } else if (top?.kind === 'create') {
     screen = <RulesScreen creating rules={DEFAULT_RULES} onBack={pop} onSave={(r, name) => { actions.createPool(name, r); setTab('group'); setToast(`${name} created`); }} />;
   } else if (top?.kind === 'join') {
@@ -326,12 +335,16 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (tab === 'record') {
     screen = <RecordScreen {...chrome} pool={pool} cards={settled} today={card} me={s.me} personOf={personOf} onPerson={(id) => push({ kind: 'member', personId: id })} />;
   } else if (tab === 'group') {
-    screen = <PoolScreen {...chrome} pool={pool} today={card} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} />;
+    screen = <PoolScreen {...chrome} pool={pool} today={card} cards={todayCards} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} onOpenCard={(id) => { actions.selectCard(id); setTab('card'); }} onNewCard={() => setNewCard(true)} />;
   } else {
     screen = (
       <CardScreen
         {...chrome}
         {...ctx}
+        pool={pool}
+        cards={todayCards}
+        onPickCard={actions.selectCard}
+        onNewCard={() => setNewCard(true)}
         games={store.games}
         personOf={personOf}
         live={live}
@@ -370,7 +383,22 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
           setSearchOpen(false);
           setStack([]);
           setTab('card');
-          setToast(`Added to ${pool.name}`);
+          setToast(`Added to ${card.name ?? pool.name}`);
+        }}
+      />
+      <NewCardSheet
+        key={`new-card-${newCard}`}
+        open={newCard}
+        pool={pool}
+        existing={todayCards}
+        onClose={() => setNewCard(false)}
+        onCreate={({ name, customRules }) => {
+          setNewCard(false);
+          if (customRules) { push({ kind: 'cardRules', name }); return; }
+          actions.newCard(name);
+          setStack([]);
+          setTab('card');
+          setToast(`${name} started`);
         }}
       />
       <PoolSwitcherSheet

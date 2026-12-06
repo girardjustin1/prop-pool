@@ -15,7 +15,7 @@
 import type { SlipResult } from '../../../supabase/functions/_shared/fanduel.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account, Card, NotifySettings, Person, Pick, Pool, Role, Rules } from '../domain/types';
-import { canAdd, canPublish } from '../domain/rules';
+import { canAdd, canPublish, cardName, withCardRules } from '../domain/rules';
 import { ACCOUNTS, CARDS, HISTORY, ME, NOW, PEOPLE, POOLS, TODAY, personById } from '../fixtures/pools';
 import { GAMES } from '../fixtures/games';
 import type { ProfileDraft } from '../screens/AuthScreens';
@@ -27,8 +27,10 @@ export interface ProtoShared {
   /** Private: phone + notification switches (the prototype keeps them here; Clerk/Supabase later). */
   accounts: Account[];
   pools: Pool[];
-  /** Today's card per pool. */
+  /** Today's first card per pool. */
   cards: Record<string, Card>;
+  /** Today's other cards per pool, oldest first (anyone in the group can start one). */
+  extra: Record<string, Card[]>;
   history: Record<string, Card[]>;
   now: string;
   inbox: InboxItem[];
@@ -39,6 +41,8 @@ export interface ProtoLocal {
   /** Who this device is viewing as. */
   me: string;
   poolId: string;
+  /** The card this device is looking at (today's first card when unset or gone). */
+  cardId?: string;
 }
 
 export type ProtoState = ProtoShared & ProtoLocal;
@@ -63,6 +67,7 @@ export function initialShared(preset: Preset = 'filling'): ProtoShared {
       [POOLS[1].id]: { id: 'c-office', poolId: POOLS[1].id, date: TODAY, status: 'open', legs: [] },
       [POOLS[2].id]: { id: 'c-degens', poolId: POOLS[2].id, date: TODAY, status: 'open', legs: [] },
     },
+    extra: {},
     history: { [POOLS[0].id]: structuredClone(HISTORY), [POOLS[1].id]: [], [POOLS[2].id]: [] },
     now: preset === 'live' || preset === 'won' || preset === 'lost' ? '2026-12-07T02:00:00Z' : NOW,
     inbox: [
@@ -89,9 +94,14 @@ function read<T>(key: string, fallback: () => T): T {
 const normalize = (state: Partial<ProtoShared>): ProtoShared => ({ ...initialShared(), ...state, people: state.people ?? structuredClone(PEOPLE), accounts: state.accounts ?? structuredClone(ACCOUNTS) });
 
 const split = (s: ProtoState): [ProtoShared, ProtoLocal] => {
-  const { signedIn, me, poolId, ...shared } = s;
-  return [shared, { signedIn, me, poolId }];
+  const { signedIn, me, poolId, cardId, ...shared } = s;
+  return [shared, { signedIn, me, poolId, cardId }];
 };
+
+/** Today's cards for a group: the first, then the others in the order they were started. */
+export const dayCardsOf = (x: ProtoShared, poolId: string): Card[] => [x.cards[poolId], ...(x.extra?.[poolId] ?? [])].filter(Boolean);
+/** The card a device is looking at in its group. */
+const viewing = (x: ProtoState): Card => { const all = dayCardsOf(x, x.poolId); return all.find((c) => c.id === x.cardId) ?? all[0]; };
 
 /** One id per open tab, so a device doesn't announce its own changes back to itself. */
 const DEVICE = Math.random().toString(36).slice(2, 10);
@@ -104,10 +114,13 @@ const first = (id: string) => personOfNow(id).name.split(' ')[0];
 
 /** What changed on this group's card, in a line, for the "live" toast. */
 function describe(prev: ProtoShared, next: ProtoShared, poolId: string): string | null {
-  const a = prev.cards[poolId];
-  const b = next.cards[poolId];
-  if (!a || !b) return null;
-  if (a.status === 'open' && (b.status === 'published' || b.status === 'locked')) return `${b.publishedBy ? first(b.publishedBy) : 'An organizer'} locked the card`;
+  const before = dayCardsOf(prev, poolId);
+  const started = dayCardsOf(next, poolId).find((c) => !before.some((x) => x.id === c.id));
+  if (started) return `${started.createdBy ? first(started.createdBy) : 'Someone'} started ${cardName(started)}`;
+  const b = dayCardsOf(next, poolId).find((c) => { const a = before.find((x) => x.id === c.id); return a && (a.status !== c.status || a.legs.length !== c.legs.length); });
+  const a = b && before.find((x) => x.id === b.id);
+  if (!a || !b) return next.inbox[0]?.id !== prev.inbox[0]?.id ? next.inbox[0]?.text ?? null : null;
+  if (a.status === 'open' && (b.status === 'published' || b.status === 'locked')) return `${b.publishedBy ? first(b.publishedBy) : 'An organizer'} locked ${cardName(b) === 'Today’s card' ? 'the card' : cardName(b)}`;
   if (b.legs.length > a.legs.length) {
     const added = b.legs.find((l) => !a.legs.some((x) => x.id === l.id));
     return added ? `${first(added.personId)} added ${added.pick.label}` : 'A pick was added';
@@ -222,7 +235,8 @@ export function useProtoStore() {
   const personOf = (id: string): Person => shared.people.find((p) => p.id === id) ?? personById(id);
   const account = shared.accounts.find((a) => a.personId === local.me);
   const pool = s.pools.find((p) => p.id === s.poolId) ?? s.pools[0];
-  const card = s.cards[pool.id];
+  const todayCards = dayCardsOf(shared, pool.id);
+  const card = todayCards.find((c) => c.id === local.cardId) ?? todayCards[0];
   const note = (x: ProtoState, text: string, personId?: string) => {
     x.inbox.unshift({ id: `i${Date.now()}-${DEVICE}`, text, personId, at: x.now, unread: true });
   };
@@ -245,6 +259,8 @@ export function useProtoStore() {
     s,
     pool,
     card,
+    /** Today's cards in this group (the first, then any others started), and the one being viewed is `card`. */
+    todayCards,
     personOf,
     account,
     live,
@@ -276,7 +292,7 @@ export function useProtoStore() {
      */
     fanduelSlip: async (cardId: string): Promise<SlipResult | { error: string }> => {
       await new Promise((r) => setTimeout(r, 700));
-      const c = Object.values(shared.cards).find((x) => x.id === cardId);
+      const c = [...Object.values(shared.cards), ...Object.values(shared.extra ?? {}).flat()].find((x) => x.id === cardId);
       const legs = c?.legs ?? [];
       return {
         url: legs.length > 1 ? 'https://sportsbook.fanduel.com/' : null,
@@ -337,29 +353,42 @@ export function useProtoStore() {
           x.signedIn = false;
           return x;
         }),
-      switchPool: (poolId: string) => update((x) => ({ ...x, poolId })),
+      switchPool: (poolId: string) => update((x) => ({ ...x, poolId, cardId: undefined })),
+      /** Look at another of today's cards. */
+      selectCard: (cardId: string) => update((x) => ({ ...x, cardId })),
+      /** Start another card for today (anyone in the group). `rules`: what it changes from the group's. Names don't repeat in a day. */
+      newCard: (name: string, rules?: Partial<Rules>) =>
+        update((x) => {
+          const clean = name.trim().slice(0, 24);
+          if (!clean || dayCardsOf(x, x.poolId).some((c) => cardName(c).toLowerCase() === clean.toLowerCase())) return null;
+          const id = `c-${x.poolId}-${Date.now() % 1000000}`;
+          (x.extra[x.poolId] ??= []).push({ id, poolId: x.poolId, date: TODAY, status: 'open', name: clean, rules: rules && Object.keys(rules).length ? rules : undefined, createdBy: x.me, legs: [] });
+          x.cardId = id;
+          note(x, `${first(x.me)} started ${clean}`, x.me);
+          return x;
+        }, 'There’s already a card with that name today.'),
       readInbox: () => update((x) => ({ ...x, inbox: x.inbox.map((i) => ({ ...i, unread: false })) })),
       addLeg: (pick: Pick, noteText: string) =>
         update((x) => {
-          const c = x.cards[x.poolId];
-          if (!canAdd(c, poolOf(x), x.me, pick, x.now).ok) return null; // locked (or full) a moment ago
+          const c = viewing(x);
+          if (!canAdd(c, withCardRules(poolOf(x), c), x.me, pick, x.now).ok) return null; // locked (or full) a moment ago
           c.legs.push({ id: `leg-${++legSeq}`, personId: x.me, pick, note: noteText || undefined, addedAt: x.now, result: 'pending' });
           note(x, `${first(x.me)} added ${pick.label}`, x.me);
           return x;
         }, 'The card was locked before your pick went in.'),
       removeLeg: (legId: string) =>
         update((x) => {
-          const c = x.cards[x.poolId];
+          const c = viewing(x);
           if (c.status !== 'open') return null;
           c.legs = c.legs.filter((l) => l.id !== legId);
           return x;
         }, 'The card is locked; picks can’t change now.'),
       publish: () =>
         update((x) => {
-          const c = x.cards[x.poolId];
-          if (!canPublish(c, poolOf(x), x.me).ok) return null;
+          const c = viewing(x);
+          if (!canPublish(c, withCardRules(poolOf(x), c), x.me).ok) return null;
           Object.assign(c, { status: 'published', publishedAt: x.now, publishedBy: x.me });
-          note(x, `${first(x.me)} locked ${poolOf(x).name}’s card: ${c.legs.length} legs.`, x.me);
+          note(x, `${first(x.me)} locked ${c.name ? c.name : `${poolOf(x).name}’s card`}: ${c.legs.length} legs.`, x.me);
           return x;
         }, 'Someone already locked the card.'),
       saveRules: (rules: Rules, name?: string) =>

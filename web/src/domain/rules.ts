@@ -48,6 +48,15 @@ export function withCardRules(pool: Pool, card: Card): Pool {
   return card.rules ? { ...pool, rules: { ...pool.rules, ...card.rules } } : pool;
 }
 
+/** The rules a card keeps as its own: only what differs from the group's (so later group changes still reach it). */
+export function rulesChanges(group: Rules, card: Rules): Partial<Rules> {
+  const out: Partial<Rules> = {};
+  for (const k of Object.keys(card) as (keyof Rules)[]) {
+    if (JSON.stringify(card[k]) !== JSON.stringify(group[k])) (out as Record<string, unknown>)[k] = card[k];
+  }
+  return out;
+}
+
 /** What a card changes from the group's rules, in a few words ("NBA only · 1 leg each"). Empty when nothing. */
 export function cardRuleChanges(pool: Pool, card: Card): string[] {
   const c = card.rules;
