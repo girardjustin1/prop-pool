@@ -67,10 +67,10 @@ export function HeaderPill({ children, onClick, label }: { children: ReactNode; 
 }
 
 /** FanDuel's round account button, with your initials; a yellow dot for unread Inbox items. */
-export function HeaderAvatar({ initials, onClick, unread = 0 }: { initials: string; onClick?: () => void; unread?: number }) {
+export function HeaderAvatar({ initials, photoUrl, onClick, unread = 0 }: { initials: string; /** Your profile photo, if you've added one. */ photoUrl?: string; onClick?: () => void; unread?: number }) {
   return (
     <ButtonBase onClick={onClick} aria-label={unread ? `Inbox and account, ${unread} unread` : 'Inbox and account'} sx={{ position: 'relative', width: 44, height: 44, borderRadius: '50%', bgcolor: 'rgba(255,255,255,0.14)', color: '#fff', fontSize: 15, fontWeight: 700, flexShrink: 0 }}>
-      {initials}
+      {photoUrl ? <Box component="img" src={photoUrl} alt="" sx={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : initials}
       {unread > 0 && <Box aria-hidden sx={{ position: 'absolute', top: 2, right: 2, width: 11, height: 11, borderRadius: '50%', bgcolor: 'accent.main', border: 2, borderColor: 'navy.main' }} />}
     </ButtonBase>
   );

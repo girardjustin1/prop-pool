@@ -76,8 +76,10 @@ export function ProfileScreen(p: ProfileScreenProps) {
     <Screen tint top={<AppHeader title={p.isMe ? 'Your profile' : p.person.name} onBack={p.onBack} />}>
       <Box sx={{ bgcolor: 'background.default', px: 2, pt: 2.5, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 76, height: 76, borderRadius: '50%', bgcolor: p.person.color, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 700, flexShrink: 0 }}>
-            {p.person.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+          <Box sx={{ width: 76, height: 76, borderRadius: '50%', bgcolor: p.person.color, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 700, flexShrink: 0, overflow: 'hidden' }}>
+            {p.person.photoUrl
+              ? <Box component="img" src={p.person.photoUrl} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              : p.person.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontSize: 22, fontWeight: 700, color: 'navy.main', lineHeight: 1.2 }}>{p.person.name}</Typography>

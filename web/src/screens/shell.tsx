@@ -20,7 +20,7 @@ export function HeaderRight({ pool, me, chrome }: { pool: Pool; me: Person; chro
   return (
     <>
       <HeaderPill onClick={chrome.onSwitchPool} label={`${pool.name}, switch group`}>{pool.name}</HeaderPill>
-      <HeaderAvatar initials={initialsOf(me)} onClick={chrome.onInbox} unread={chrome.unread} />
+      <HeaderAvatar initials={initialsOf(me)} photoUrl={me.photoUrl} onClick={chrome.onInbox} unread={chrome.unread} />
     </>
   );
 }
