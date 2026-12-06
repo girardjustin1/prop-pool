@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDeleteCard, canDeletePool, canLeave, canSetOut, cardName, cardRuleChanges, isOut, onCard, rulesChanges, slotsLeft, waitingOn, withCardRules } from './rules';
+import { canDeleteCard, canDeletePool, canLeave, sameName, canSetOut, cardName, cardRuleChanges, isOut, onCard, rulesChanges, slotsLeft, waitingOn, withCardRules } from './rules';
 import { groupRecord } from './record';
 import { nudgeMessage } from './invite';
 import { CARDS, ME, POOLS, personById } from '../fixtures/pools';
@@ -80,5 +80,13 @@ describe('leaving and deleting a group', () => {
     const solo = { ...pool, members: pool.members.map((m) => (m.personId === ME ? m : { ...m, role: 'member' as const })) };
     expect(canLeave(solo, ME).ok).toBe(false);
     expect(canLeave({ ...pool, members: [{ personId: ME, role: 'organizer' as const }] }, ME).ok).toBe(true);
+  });
+});
+
+describe('typing a group’s name to confirm', () => {
+  it('matches straight or curly apostrophes, any case, extra spaces', () => {
+    expect(sameName("Getard's Bets", 'Getard’s Bets')).toBe(true);
+    expect(sameName('getard’s  bets ', 'Getard’s Bets')).toBe(true);
+    expect(sameName('Getards Bets', 'Getard’s Bets')).toBe(false);
   });
 });

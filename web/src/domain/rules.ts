@@ -77,6 +77,15 @@ export function roleOf(pool: Pool, personId: string): Role | null {
   return pool.members.find((m) => m.personId === personId)?.role ?? null;
 }
 
+/**
+ * The same name however it was typed: case, extra spaces and curly vs straight quotes don't matter
+ * ("Getard’s Bets" = "getard's  bets"). iPhones type ’ or ' depending on the keyboard's Smart Punctuation.
+ */
+export const sameName = (a: string, b: string) => {
+  const n = (s: string) => s.replace(/[\u2018\u2019\u201B\u2032`´]/g, "'").replace(/[\u201C\u201D\u2033]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+  return n(a) === n(b);
+};
+
 /** Can `me` delete the whole group? Organizers only. */
 export const canDeletePool = (pool: Pool, me: string) => roleOf(pool, me) === 'organizer';
 

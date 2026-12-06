@@ -17,7 +17,7 @@ import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import StarRounded from '@mui/icons-material/StarRounded';
 import type { MarketType, Person, Pool, Role, Rules, Sport } from '../domain/types';
-import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, describeRules, roleOf } from '../domain/rules';
+import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, describeRules, roleOf, sameName } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime } from '../domain/format';
 import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
@@ -182,7 +182,7 @@ export function PoolScreen(p: PoolScreenProps) {
  */
 export function DeleteGroupSheet({ open, pool, cards, typed: typedAtFirst = '', onClose, onDelete }: { open: boolean; pool: Pool; cards: number; typed?: string; onClose: () => void; onDelete: () => void }) {
   const [typed, setTyped] = useState(typedAtFirst);
-  const matches = typed.trim().toLowerCase() === pool.name.trim().toLowerCase();
+  const matches = sameName(typed, pool.name);
   const others = pool.members.length - 1;
   return (
     <Sheet
