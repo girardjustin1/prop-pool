@@ -24,7 +24,7 @@ const NUM = { fontVariantNumeric: 'tabular-nums' } as const;
 /** FanDuel's slanted SGP badge, here "6-LEG": navy frame, yellow text. */
 export function ParlayBadge({ legs }: { legs: number }) {
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', height: 26, px: 1, borderRadius: 1, border: 2, borderColor: 'navy.main', bgcolor: 'navy.main', color: 'accent.main', fontSize: 13, fontWeight: 800, fontStyle: 'italic', letterSpacing: '0.02em', transform: 'skewX(-8deg)', flexShrink: 0 }}>
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', height: 26, px: 1, borderRadius: 1, border: 2, borderColor: 'navy.main', bgcolor: 'navy.main', color: 'accent.main', fontSize: 12, fontWeight: 800, fontStyle: 'italic', letterSpacing: '0.02em', transform: 'skewX(-8deg)', flexShrink: 0 }}>
       {legs}-LEG
     </Box>
   );

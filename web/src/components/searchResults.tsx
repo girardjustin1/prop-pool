@@ -343,7 +343,7 @@ export function FanDuelResults({ hits, focusId, isBlocked, onPick, onOpenGame, e
       {leagues.map((sport) => (
         <Box key={sport}>
           <Box sx={{ mx: 0.5, mt: 0.5, px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-            <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{LEAGUE[sport]}</Typography>
+            <Typography sx={{ fontSize: 15, fontWeight: 700, color: 'primary.dark' }}>{LEAGUE[sport]}</Typography>
           </Box>
           <Box sx={{ height: 14, bgcolor: 'background.panel', mt: 1.5, borderTop: 1, borderColor: 'divider' }} />
           {slice.filter((x) => x.game.sport === sport).map(({ game, markets }) => {
@@ -354,7 +354,7 @@ export function FanDuelResults({ hits, focusId, isBlocked, onPick, onOpenGame, e
               <Box key={game.id} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider', mb: 1.5 }}>
                 <ButtonBase onClick={() => toggle(game.id)} aria-expanded={open} sx={{ display: 'flex', width: '100%', px: 2, py: 1.75, gap: 1, textAlign: 'left', alignItems: 'center' }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{fullName(game, game.away)} @ {fullName(game, game.home)}</Typography>
+                    <Typography sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{fullName(game, game.away)} @ {fullName(game, game.home)}</Typography>
                     <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{sub(game)}</Typography>
                   </Box>
                   {open ? <KeyboardArrowUpRounded sx={{ color: 'primary.main' }} /> : <KeyboardArrowDownRounded sx={{ color: 'primary.main' }} />}
