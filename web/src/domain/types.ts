@@ -170,6 +170,10 @@ export interface Card {
   /** "2026-12-06" */
   date: string;
   status: CardStatus;
+  /** Its name when a group runs more than one card a day ("Late games"). None: "Today’s card". */
+  name?: string;
+  /** Rules this card changes from the group's (a card can be "NBA only, 1 leg each"). None: the group's rules. */
+  rules?: Partial<Rules>;
   legs: Leg[];
   publishedAt?: string;
   publishedBy?: string;

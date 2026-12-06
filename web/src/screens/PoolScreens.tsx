@@ -19,8 +19,9 @@ import StarRounded from '@mui/icons-material/StarRounded';
 import type { MarketType, Person, Pool, Role, Rules, Sport } from '../domain/types';
 import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, describeRules, roleOf } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
-import { fmtTime } from '../domain/format';
-import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet } from '../components/chrome';
+import { fmtDay, fmtTime } from '../domain/format';
+import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
+import { CardList } from '../components/cards';
 import { HeaderRight, TabBottom, type TabChrome } from './shell';
 import type { Card } from '../domain/types';
 import { AvatarStack, PersonAvatar } from '../components/bets';
@@ -37,6 +38,10 @@ export interface PoolScreenProps extends TabChrome {
   onRules?: () => void;
   onInvite?: () => void;
   onMember?: (personId: string) => void;
+  /** Today's cards, when a group runs more than one (concept, 12-06). Shows the "Today's cards" list. */
+  cards?: Card[];
+  onOpenCard?: (cardId: string) => void;
+  onNewCard?: () => void;
 }
 
 function Row({ children, onClick, end }: { children: ReactNode; onClick?: () => void; end?: ReactNode }) {
@@ -72,7 +77,26 @@ export function PoolScreen(p: PoolScreenProps) {
         </ButtonBase>
       </Stack>
 
-      <SectionTitle aside={organizer ? undefined : 'Organizers set these'}>Card rules</SectionTitle>
+      {p.cards && (
+        <>
+          <SectionTitle
+            aside={p.cards.length ? `${p.cards.length} ${p.cards.length === 1 ? 'card' : 'cards'} · ${fmtDay(p.today.date)}` : fmtDay(p.today.date)}
+            action={organizer && p.cards.length > 0 ? <SmallPill onClick={p.onNewCard} icon={<AddRounded sx={{ fontSize: 20 }} />}>New card</SmallPill> : undefined}
+          >Today’s cards</SectionTitle>
+          {p.cards.length > 0
+            ? <CardList cards={p.cards} pool={p.pool} me={p.me} personOf={p.personOf} onOpen={p.onOpenCard} />
+            : (
+              <Panel tinted sx={{ p: 2, textAlign: 'center' }}>
+                <Typography sx={{ fontSize: 16, fontWeight: 700 }}>No card yet today</Typography>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25 }}>{organizer ? 'Start one and everyone gets a notification.' : 'An organizer starts today’s card.'}</Typography>
+                {organizer && <Button variant="contained" onClick={p.onNewCard} startIcon={<AddRounded />} sx={{ mt: 1.5, minHeight: 44 }}>Start today’s card</Button>}
+              </Panel>
+            )}
+          {!organizer && p.cards.length > 0 && <Note>Organizers can start more cards for the day.</Note>}
+        </>
+      )}
+
+      <SectionTitle aside={p.cards ? (organizer ? 'New cards start with these' : 'Organizers set these') : organizer ? undefined : 'Organizers set these'}>{p.cards ? 'Group rules' : 'Card rules'}</SectionTitle>
       <Box sx={{ mx: 1, p: 2, borderRadius: 4, border: 1, borderColor: 'divider', bgcolor: 'background.subtle' }}>
         {describeRules(p.pool.rules).map((line) => (
           <Stack key={line} direction="row" spacing={1} sx={{ alignItems: 'center', py: 0.4 }}>

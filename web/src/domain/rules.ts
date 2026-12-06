@@ -40,6 +40,30 @@ export function lockTime(card: Card, rules: Rules): string | null {
   return starts[0] ?? null;
 }
 
+/** A card's name: its own, or "Today’s card" for a group's only card. */
+export const cardName = (card: Card) => card.name?.trim() || 'Today’s card';
+
+/** The group as this card sees it: the group's rules with the card's own changes on top. */
+export function withCardRules(pool: Pool, card: Card): Pool {
+  return card.rules ? { ...pool, rules: { ...pool.rules, ...card.rules } } : pool;
+}
+
+/** What a card changes from the group's rules, in a few words ("NBA only · 1 leg each"). Empty when nothing. */
+export function cardRuleChanges(pool: Pool, card: Card): string[] {
+  const c = card.rules;
+  if (!c) return [];
+  const out: string[] = [];
+  if (c.sports && c.sports.join() !== pool.rules.sports.join()) out.push(c.sports.length === 1 ? `${SPORT_LABEL[c.sports[0]]} only` : c.sports.map((s) => SPORT_LABEL[s]).join(', '));
+  if (c.legsPerMember !== undefined && c.legsPerMember !== pool.rules.legsPerMember) out.push(`${c.legsPerMember} leg${c.legsPerMember === 1 ? '' : 's'} each`);
+  if (c.maxLegs !== undefined && c.maxLegs !== pool.rules.maxLegs) out.push(`up to ${c.maxLegs}`);
+  if ((c.minPrice !== undefined && c.minPrice !== pool.rules.minPrice) || (c.maxPrice !== undefined && c.maxPrice !== pool.rules.maxPrice)) {
+    // null means "no limit" on a card, so only a missing value falls back to the group's.
+    const lo = c.minPrice !== undefined ? c.minPrice : pool.rules.minPrice, hi = c.maxPrice !== undefined ? c.maxPrice : pool.rules.maxPrice;
+    out.push(lo !== null && hi === null ? `${fmtPrice(lo)} or longer` : `${lo !== null ? fmtPrice(lo) : 'any'} to ${hi !== null ? fmtPrice(hi) : 'any'}`);
+  }
+  return out;
+}
+
 export function roleOf(pool: Pool, personId: string): Role | null {
   return pool.members.find((m) => m.personId === personId)?.role ?? null;
 }
