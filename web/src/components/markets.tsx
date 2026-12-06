@@ -16,6 +16,7 @@ import type { Game, Market, Selection, Sport, Team } from '../domain/types';
 import nflTeams from '../data/teams-nfl.json';
 import nhlTeams from '../data/teams-nhl.json';
 import nbaTeams from '../data/teams-nba.json';
+import ncaaTeams from '../data/teams-ncaa.json';
 import type { Hit } from '../domain/search';
 import { fmtKickoff, fmtTime } from '../domain/format';
 import { PriceButton, sportShort } from './bets';
@@ -54,6 +55,8 @@ const TEAMS: Record<string, { color: string; logo: string }> = Object.fromEntrie
     data.teams.map((t) => [`${sport}:${t.abbr}`, { color: t.color, logo: `${LOGOS}/${sport.toLowerCase()}/${t.abbr}.png` }]),
   ),
 );
+// College: one list for both sports; logo files are named by ESPN id (abbreviations can hold & and -).
+for (const sport of ['NCAAB', 'NCAAF']) for (const t of ncaaTeams.teams) TEAMS[`${sport}:${t.abbr}`] = { color: t.color, logo: `${LOGOS}/ncaa/${t.espnId}.png` };
 
 /**
  * A team mark. With a logo on file (NFL, NHL, NBA): the logo on a white circle, as FanDuel shows it.

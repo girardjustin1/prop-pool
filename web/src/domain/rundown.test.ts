@@ -107,6 +107,24 @@ describe('TheRundown → board', () => {
     expect(merged.markets.some((m) => m.id === 'rd-abc123-patrick-mahomes-alt-passing-yards')).toBe(true);
   });
 
+  it('college: teams go by school, game lines only (any player prop in the feed is ignored)', () => {
+    const cbb: RdEvent = {
+      event_id: 'cb1', sport_id: 5, event_date: '2026-12-06T00:00:00Z',
+      teams: [
+        { team_id: 1, name: 'Duke', mascot: 'Blue Devils', abbreviation: 'DUKE', is_away: true, is_home: false },
+        { team_id: 2, name: 'North Carolina', mascot: 'Tar Heels', abbreviation: 'UNC', is_away: false, is_home: true },
+      ],
+      markets: [
+        { market_id: 1, name: 'moneyline', participants: [{ id: 1, type: 'TYPE_TEAM', name: 'Duke', lines: [{ value: '', prices: fd(-150, true) }] }, { id: 2, type: 'TYPE_TEAM', name: 'North Carolina', lines: [{ value: '', prices: fd(130, true) }] }] },
+        { market_id: 29, name: 'points', participants: [{ id: 9, type: 'TYPE_PLAYER', name: 'Some Player', lines: [{ value: 'Over 20.5', prices: fd(-110, true) }] }] },
+      ],
+    };
+    const c = toGame(cbb) as unknown as Game;
+    expect(c.sport).toBe('NCAAB');
+    expect([c.away.name, c.home.name]).toEqual(['Duke', 'North Carolina']);
+    expect(c.markets.map((m) => m.type)).toEqual(['moneyline']);
+  });
+
   it('dates mean New York days: 300 minutes in winter, 240 in summer', () => {
     expect(etOffsetMinutes('2026-12-06')).toBe(300);
     expect(etOffsetMinutes('2026-07-04')).toBe(240);

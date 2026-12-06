@@ -11,10 +11,12 @@
  * SUPABASE_SERVICE_ROLE_KEY come with the function.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { SPORTS, etOffsetMinutes, mergeBoards, toGames, type Game, type Sport } from '../_shared/rundown.ts';
+import { COLLEGE, SPORTS, etOffsetMinutes, mergeBoards, toGames, type Game, type Sport } from '../_shared/rundown.ts';
 
 const CAP = 1_000_000;
+/** How often each read may run. College main lines every 3 minutes: 100+ basketball games would eat the daily cap. */
 const EVERY = { main: '55 seconds', full: '15 minutes' } as const;
+const EVERY_COLLEGE_MAIN = '175 seconds';
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -62,7 +64,7 @@ Deno.serve(async (req) => {
 
   for (const sport of Object.keys(SPORTS) as Sport[]) {
     for (const kind of ['full', 'main'] as const) {
-      const { data: claimed } = await db.rpc('claim_board', { p_sport: sport, p_date: date, p_kind: kind, p_every: EVERY[kind], p_cap: CAP });
+      const { data: claimed } = await db.rpc('claim_board', { p_sport: sport, p_date: date, p_kind: kind, p_every: kind === 'main' && COLLEGE.has(sport) ? EVERY_COLLEGE_MAIN : EVERY[kind], p_cap: CAP });
       if (!claimed) continue;
       if (!key) { errors.push('THERUNDOWN_API_KEY is not set'); continue; }
       try { await refresh(db, key, sport, date, kind); } catch (e) { errors.push(`${sport} ${kind}: ${(e as Error).message}`); }

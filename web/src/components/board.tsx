@@ -14,6 +14,9 @@ import { PriceButton, sportShort } from './bets';
 import { TeamMark } from './markets';
 import { PlayerAvatar } from './players';
 
+/** "BUF Bills"; a college team whose name already is its abbreviation just "Duke", not "DUKE Duke". */
+const teamLabel = (t: { abbr: string; name: string }) => (t.name.toUpperCase().replace(/[^A-Z]/g, '').startsWith(t.abbr.replace(/[^A-Z]/g, '')) ? t.name : `${t.abbr} ${t.name}`);
+
 export type PickFn = (game: Game, market: Market, selection: Selection) => void;
 export type BlockedFn = (game: Game, market: Market, selection: Selection) => boolean;
 
@@ -69,7 +72,7 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
   return (
     <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', opacity: started ? 0.5 : 1 }}>
       <ButtonBase onClick={onOpen} sx={{ display: 'flex', justifyContent: 'flex-start', minHeight: 32, borderRadius: 1, color: 'primary.dark', gap: 0.25 }}>
-        <Typography sx={{ fontSize: 15.5, color: 'inherit' }} noWrap>{game.away.abbr} {game.away.name} @ {game.home.abbr} {game.home.name}</Typography>
+        <Typography sx={{ fontSize: 15.5, color: 'inherit' }} noWrap>{teamLabel(game.away)} @ {teamLabel(game.home)}</Typography>
         <ChevronRightRounded sx={{ fontSize: 20 }} />
       </ButtonBase>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>

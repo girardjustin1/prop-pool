@@ -17,7 +17,7 @@
 
 // ---- the app's types (same shape as web/src/domain/types.ts) --------------------------------------------------
 
-export type Sport = 'NFL' | 'NBA' | 'NHL';
+export type Sport = 'NFL' | 'NBA' | 'NHL' | 'NCAAB' | 'NCAAF';
 export type MarketType = 'moneyline' | 'spread' | 'total' | 'player_prop' | 'game_prop';
 export interface Team { name: string; abbr: string }
 export interface Selection { id: string; label: string; short: string; price: number; player?: string; closed?: boolean; line?: number; side?: 'over' | 'under' | 'yes' | 'away' | 'home' | 'draw' }
@@ -48,8 +48,13 @@ export const SPORTS: Record<Sport, { id: number; label: string; main: number[]; 
   NFL: { id: 2, label: 'NFL', main: [1, 2, 3, 51, 52, 53, 55, 57, 58], full: [2, 3, 51, 53, 57, 58] },
   NBA: { id: 4, label: 'NBA', main: [1, 2, 3, 29, 35, 38, 39, 93], full: [2, 3, 29, 35, 38, 39, 93] },
   NHL: { id: 6, label: 'NHL', main: [1, 2, 3, 86, 97], full: [2, 3, 86, 97] },
+  // College: game lines and alternates only. Many states (Massachusetts among them) ban college player props.
+  NCAAB: { id: 5, label: 'NCAAB', main: [1, 2, 3], full: [2, 3] },
+  NCAAF: { id: 1, label: 'NCAAF', main: [1, 2, 3], full: [2, 3] },
 };
-const SPORT_BY_ID: Record<number, Sport> = { 2: 'NFL', 4: 'NBA', 6: 'NHL' };
+const SPORT_BY_ID: Record<number, Sport> = { 2: 'NFL', 4: 'NBA', 6: 'NHL', 5: 'NCAAB', 1: 'NCAAF' };
+/** College teams go by school ("Duke"); pro teams by nickname ("Chiefs"). Mascots repeat across schools. */
+export const COLLEGE: ReadonlySet<Sport> = new Set(['NCAAB', 'NCAAF']);
 
 /** Player markets: the stat as the board names it (matches the sample board, so search words line up). */
 const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals' }> = {
@@ -80,17 +85,18 @@ const fd = (l: RdLine) => l.prices?.[FANDUEL] ?? null;
 const priced = (p: RdPrice | null): p is RdPrice => !!p && Number.isFinite(p.price) && p.price !== 0;
 const closed = (p: RdPrice) => (p.closed_at ? { closed: true } : {});
 
-function teams(e: RdEvent): { away: Team; home: Team; awayId: number; homeId: number } | null {
+function teams(e: RdEvent, sport: Sport): { away: Team; home: Team; awayId: number; homeId: number } | null {
   const a = e.teams?.find((t) => t.is_away);
   const h = e.teams?.find((t) => t.is_home);
   if (!a || !h) return null;
-  return { away: { name: a.mascot || a.name, abbr: a.abbreviation }, home: { name: h.mascot || h.name, abbr: h.abbreviation }, awayId: a.team_id, homeId: h.team_id };
+  const nameOf = (t: RdTeam) => (COLLEGE.has(sport) ? t.name || t.mascot : t.mascot || t.name);
+  return { away: { name: nameOf(a), abbr: a.abbreviation }, home: { name: nameOf(h), abbr: h.abbreviation }, awayId: a.team_id, homeId: h.team_id };
 }
 
 /** One TheRundown event → one board game (null when it has no teams or isn't one of our sports). */
 export function toGame(e: RdEvent): Game | null {
   const sport = SPORT_BY_ID[e.sport_id];
-  const t = teams(e);
+  const t = sport ? teams(e, sport) : null;
   if (!sport || !t) return null;
   const id = `rd-${e.event_id}`;
   const link = e.affiliate_deep_links?.[FANDUEL];
@@ -155,7 +161,7 @@ export function toGame(e: RdEvent): Game | null {
       }
       if (mainSels.length) main.push({ id: `${id}-tot`, type: 'total', name, selections: mainSels.sort(bySide) });
       if (altSels.length) alts.push({ id: `${id}-alt-tot`, type: 'total', name: `Alternate ${name.toLowerCase()}`, alt: true, selections: altSels.sort((x, y) => (x.line ?? 0) - (y.line ?? 0) || bySide(x, y)) });
-    } else if (PROPS[m.market_id]) {
+    } else if (PROPS[m.market_id] && !COLLEGE.has(sport)) { // never college player props, even if the feed sends them
       const { stat, kind } = PROPS[m.market_id];
       const yesSels: Selection[] = [];
       const yesId = `${id}-${slug(kind === 'goals' ? 'Anytime goal' : stat)}`;

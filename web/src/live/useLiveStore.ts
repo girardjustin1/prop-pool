@@ -16,6 +16,7 @@ import type { Account, Card, Game, Leg, NotifySettings, Person, Pick, Pool, Role
 import nflTeams from '../data/teams-nfl.json';
 import nhlTeams from '../data/teams-nhl.json';
 import nbaTeams from '../data/teams-nba.json';
+import ncaaTeams from '../data/teams-ncaa.json';
 import type { ProfileDraft } from '../screens/AuthScreens';
 import type { InboxItem } from '../screens/PoolScreens';
 import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
@@ -38,11 +39,25 @@ const OUR_ABBR: Record<string, Record<string, string>> = {
   NFL: Object.fromEntries((nflTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
   NHL: Object.fromEntries((nhlTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
   NBA: Object.fromEntries((nbaTeams as { teams: { name: string; abbr: string }[] }).teams.map((t) => [t.name.toLowerCase(), t.abbr])),
+  // College teams are named by school ("Duke"), so they match on the school, not the (repeating) mascot.
+  NCAAB: Object.fromEntries((ncaaTeams as { teams: { location: string; abbr: string }[] }).teams.map((t) => [t.location.toLowerCase(), t.abbr])),
+  NCAAF: Object.fromEntries((ncaaTeams as { teams: { location: string; abbr: string }[] }).teams.map((t) => [t.location.toLowerCase(), t.abbr])),
+};
+/** TheRundown's school names that differ from ESPN's (checked on the 12-05 board). */
+const SCHOOL_ALIAS: Record<string, string> = {
+  'appalachian state': 'app state', 'nebraska omaha': 'omaha', 'md eastern shore': 'maryland eastern shore',
+  'st. thomas - minnesota': 'st. thomas', 'presbyterian college': 'presbyterian', 'usc upstate': 'south carolina upstate',
+  tarleton: 'tarleton state', "st. mary's": "saint mary's", 'texas a&m-cc': 'texas a&m-corpus christi', 'nicholls state': 'nicholls',
+  'siu-edwardsville': 'siu edwardsville', 'boston univ.': 'boston university', 'mcneese state': 'mcneese', 'miami (fl)': 'miami',
+  'csu northridge': 'cal state northridge', 'csu bakersfield': 'cal state bakersfield', 'new orleans': 'lsu new orleans',
+  'sc state': 'south carolina state', albany: 'ualbany', "st. joseph's": "saint joseph's", 'southern mississippi': 'southern miss',
+  seattle: 'seattle u', 'cal irvine': 'uc irvine',
 };
 function withOurAbbrs(g: Game): Game {
   const map = OUR_ABBR[g.sport];
   if (!map) return g;
-  const fix = (t: Game['away']) => ({ ...t, abbr: map[t.name.toLowerCase()] ?? t.abbr });
+  const key = (name: string) => { const k = name.toLowerCase(); return map[k] ?? map[SCHOOL_ALIAS[k] ?? ''] ?? map[k.replace(/^st\. /, 'saint ')] ?? map[k.replace(/ state$/, '')]; };
+  const fix = (t: Game['away']) => ({ ...t, abbr: key(t.name) ?? t.abbr });
   return { ...g, away: fix(g.away), home: fix(g.home) };
 }
 interface BoardReply { date: string; games: Game[]; updatedAt: Record<string, string | null>; capped: boolean; errors: string[] }
