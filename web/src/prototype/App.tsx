@@ -179,7 +179,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   const openGame = top?.kind === 'game' ? store.games.find((x) => x.id === top.gameId) : undefined;
   let screen: React.ReactNode;
   if (!store.ready) {
-    screen = <LoadingScreen />;
+    screen = <LoadingScreen detail={store.loadingDetail} />;
   } else if (!s.signedIn) {
     // ---- Signed out: invite page (if a link was opened), welcome, phone, code, profile setup.
     if (auth === 'phone') {

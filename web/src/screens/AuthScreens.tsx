@@ -49,7 +49,7 @@ export function WelcomeScreen({ onContinue, onJoin }: { onContinue?: () => void;
 // ---- Loading, and signed in with no group yet ------------------------------------------------
 
 /** The logo while sign-in loads. If it takes too long (a blocked or stale sign-in), say so and offer a retry. */
-export function LoadingScreen({ slowAfterMs = 12000, slow: slowProp }: { slowAfterMs?: number; slow?: boolean }) {
+export function LoadingScreen({ slowAfterMs = 12000, slow: slowProp, detail }: { slowAfterMs?: number; slow?: boolean; /** What's stuck, shown small under the retry (helps support). */ detail?: string }) {
   const [late, setLate] = useState(false);
   useEffect(() => { const t = window.setTimeout(() => setLate(true), slowAfterMs); return () => window.clearTimeout(t); }, [slowAfterMs]);
   const slow = slowProp ?? late;
@@ -61,6 +61,7 @@ export function LoadingScreen({ slowAfterMs = 12000, slow: slowProp }: { slowAft
           <>
             <Typography sx={{ color: 'rgba(255,255,255,0.85)', fontSize: 16, maxWidth: 300 }}>Sign-in is taking longer than usual. Check your connection, or open prop-pool.com in a private tab.</Typography>
             <Button variant="contained" onClick={() => window.location.reload()} sx={{ minHeight: 48, px: 4 }}>Try again</Button>
+            {detail && <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: 12.5, maxWidth: 320, wordBreak: 'break-word' }}>{detail}</Typography>}
           </>
         )}
       </Stack>

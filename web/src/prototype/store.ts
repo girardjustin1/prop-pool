@@ -257,6 +257,8 @@ export function useProtoStore() {
     priceNote: undefined as string | undefined,
     /** Loaded and ready to show (the real app waits for Clerk and Supabase). */
     ready: true,
+    /** While loading takes too long: what's stuck, shown small on the loading screen (the real app: Clerk's status). */
+    loadingDetail: undefined as string | undefined,
     /** Signed in but no profile yet (the real app: verified a number, never finished the profile). */
     needsProfile: false,
     /** Signed in but in no group yet. The sample friends always are. */

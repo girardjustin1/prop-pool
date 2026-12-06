@@ -21,6 +21,14 @@ import type { AppStore, LiveStatus, ProtoState } from '../prototype/store';
 import { setTokenGetter, supabase, todayET } from './supabase';
 
 const SAFETY_POLL_MS = 15_000;
+
+/** The first error the page hits, for the slow-loading screen (a stuck sign-in is otherwise silent on a phone). */
+let firstError = '';
+if (typeof window !== 'undefined') {
+  const note = (msg: unknown) => { if (!firstError) firstError = String(msg).slice(0, 160); };
+  window.addEventListener('error', (e) => note(e.message || (e.target as HTMLScriptElement | null)?.src || 'script error'), true);
+  window.addEventListener('unhandledrejection', (e) => note((e.reason as Error)?.message ?? e.reason));
+}
 /** How often the open app asks for FanDuel's board (the server reads TheRundown at most once a minute per sport). */
 const BOARD_POLL_MS = 60_000;
 
@@ -322,6 +330,7 @@ export function useLiveStore(): AppStore {
     devices: 1,
     message,
     demo: false,
+    loadingDetail: `Sign-in ${clerk.status ?? (isLoaded ? 'ready' : 'loading')} · data ${loaded ? 'ready' : 'loading'}${firstError ? ` · ${firstError}` : ''}`,
     games: board?.games ?? [],
     priceNote: (() => {
       if (!board) return 'Loading FanDuel’s board…';
