@@ -14,7 +14,8 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import type { Card, Game, Person, Pool } from '../domain/types';
-import { canPublish, legsBy, lockTime, roleOf, slotsLeft, waitingOn } from '../domain/rules';
+import { canPublish, cardName, cardRuleChanges, legsBy, lockTime, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
+import { CardSwitcher } from '../components/cards';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
 import { ActionBar, AppHeader, LiveBadge, Note, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
@@ -45,6 +46,10 @@ export interface CardScreenProps extends TabChrome {
   publishOpen?: boolean;
   /** Live sync status: picks and the lock show up on every phone at once. */
   live?: 'connecting' | 'live' | 'offline' | 'local';
+  /** Today's cards, when a group runs more than one (concept, 12-06): a switcher under the header. */
+  cards?: Card[];
+  onPickCard?: (cardId: string) => void;
+  onNewCard?: () => void;
 }
 
 const Band = () => <Box sx={{ height: 10, bgcolor: 'background.panel', mt: 1 }} />;
@@ -59,7 +64,10 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 }
 
 export function CardScreen(p: CardScreenProps) {
-  const { pool, card, me, now, games, personOf } = p;
+  const { card, me, now, games, personOf } = p;
+  // A card may change the group's rules ("NBA only"): everything below reads the card's rules.
+  const pool = withCardRules(p.pool, card);
+  const many = p.cards !== undefined;
   const [publishOpen, setPublishOpen] = useState(p.publishOpen ?? false);
   const [nudged, setNudged] = useState<Set<string>>(new Set());
   const r = pool.rules;
@@ -72,7 +80,8 @@ export function CardScreen(p: CardScreenProps) {
   const publishCheck = canPublish(card, pool, me);
   const { price } = cardNumbers(card, pool);
   const lock = lockTime(card, r);
-  const header = <AppHeader title="Today’s card" subtitle={fmtDay(card.date)} badge={p.live ? <LiveBadge status={p.live} /> : undefined} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
+  const switcher = many ? <CardSwitcher cards={p.cards!} current={card.id} onPick={p.onPickCard} onNew={p.onNewCard} /> : undefined;
+  const header = <AppHeader title={many ? cardName(card) : 'Today’s card'} below={switcher} subtitle={fmtDay(card.date)} badge={p.live ? <LiveBadge status={p.live} /> : undefined} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
   const nudge = (id: string) => { setNudged((x) => new Set(x).add(id)); p.onNudge?.(id); };
 
   // ---- Published or settled: the FanDuel bet card ------------------------------------------
@@ -124,6 +133,7 @@ export function CardScreen(p: CardScreenProps) {
           From <Box component="span" sx={{ color: 'primary.dark', fontWeight: 600 }}>FanDuel</Box> · {r.legsPerMember} pick{r.legsPerMember === 1 ? '' : 's'} each · up to {r.maxLegs} legs
         </Typography>
         <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
+          {card.rules && cardRuleChanges(p.pool, card).length > 0 && <Box component="span" sx={{ color: 'pending.main', fontWeight: 600 }}>This card: {cardRuleChanges(p.pool, card).join(' · ')} · </Box>}
           {r.minPrice !== null || r.maxPrice !== null ? `Each leg ${r.minPrice !== null ? fmtPrice(r.minPrice) : 'any'} to ${r.maxPrice !== null ? fmtPrice(r.maxPrice) : 'any'}` : 'Any price'}{r.oneLegPerGame ? ' · one per game' : ''} · picks are logged to everyone’s record
         </Typography>
       </Box>
@@ -172,7 +182,7 @@ export function CardScreen(p: CardScreenProps) {
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
         title="Lock this card?"
-        footer={<Button fullWidth variant="contained" onClick={() => { setPublishOpen(false); p.onPublish?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Lock {pool.name}’s card</Button>}
+        footer={<Button fullWidth variant="contained" onClick={() => { setPublishOpen(false); p.onPublish?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Lock {many ? cardName(card) : `${pool.name}’s card`}</Button>}
       >
         <Typography sx={{ fontSize: 16, mb: 1.5 }}>
           {card.legs.length} legs at {price !== null ? fmtPrice(price) : '—'} (prices multiplied). The picks are logged to everyone’s record and can’t change after this. Everyone in {pool.name} gets a notification.
