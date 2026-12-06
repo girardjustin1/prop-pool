@@ -113,6 +113,8 @@ export function useLiveStore(): AppStore {
   const [live, setLive] = useState<LiveStatus>('connecting');
   const [message, setMessage] = useState<{ text: string; n: number } | null>(null);
   const [board, setBoard] = useState<BoardReply | null>(null);
+  /** Why the last data load failed (Supabase's words), shown on the loading screen; cleared by a good load. */
+  const [loadError, setLoadError] = useState('');
   const flow = useRef<'signIn' | 'signUp'>('signIn');
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -133,7 +135,7 @@ export function useLiveStore(): AppStore {
       supabase.from('account_settings').select('notify').maybeSingle(),
     ]);
     const err = people.error ?? pools.error ?? members.error;
-    if (err) { setLive('offline'); return; }
+    if (err) { setLive('offline'); setLoadError(err.message); return; } // the 15-second check tries again
     const poolRows = (pools.data ?? []) as PoolRow[];
     const memberRows = (members.data ?? []) as MemberRow[];
     const today = todayET();
@@ -161,6 +163,7 @@ export function useLiveStore(): AppStore {
       notify: (settings.data?.notify as NotifySettings | undefined) ?? DEFAULT_NOTIFY,
       hasProfile: profileRows.some((r) => r.id === userId),
     });
+    setLoadError('');
     setLoaded(true);
   }, [isSignedIn, userId]);
 
@@ -330,7 +333,7 @@ export function useLiveStore(): AppStore {
     devices: 1,
     message,
     demo: false,
-    loadingDetail: `Sign-in ${clerk.status ?? (isLoaded ? 'ready' : 'loading')} · data ${loaded ? 'ready' : 'loading'}${firstError ? ` · ${firstError}` : ''}`,
+    loadingDetail: `Sign-in ${clerk.status ?? (isLoaded ? 'ready' : 'loading')} · data ${loaded ? 'ready' : 'loading'}${loadError ? ` · ${loadError}` : ''}${firstError ? ` · ${firstError}` : ''}`,
     games: board?.games ?? [],
     priceNote: (() => {
       if (!board) return 'Loading FanDuel’s board…';
