@@ -1,5 +1,5 @@
 /**
- * Concept (12-06): a group runs more than one card a day. Organizers start a new card from the Group tab
+ * Concept (12-06): a group runs more than one card a day. Anyone in the group starts a new card from the Group tab
  * (or the Card tab's switcher); each card has its own picks, its own lock and, if they want, its own rules.
  * Sample data only.
  */
@@ -70,5 +70,5 @@ export const NewCardTaken: S = {
 export const CardMain: S = { name: 'Card tab · main card', render: cardTab(MAIN) };
 export const CardLate: S = { name: 'Card tab · a card with its own rules', render: cardTab(LATE) };
 export const CardEarly: S = { name: 'Card tab · a locked card', render: cardTab(EARLY, { now: AFTER_LOCK }) };
-export const CardMember: S = { name: 'Card tab · as a member (no “New card”)', render: cardTab(MAIN, { me: 'dee' }) };
+export const CardMember: S = { name: 'Card tab · as a member', render: cardTab(MAIN, { me: 'dee' }) };
 export const CardFourth: S = { name: 'Card tab · four cards (switcher scrolls)', render: () => <CardScreen {...base} card={LONGSHOTS} cards={[...TODAY, LONGSHOTS]} onPickCard={fn()} onNewCard={fn()} /> };

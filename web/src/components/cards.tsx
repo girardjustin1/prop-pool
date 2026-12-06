@@ -1,6 +1,7 @@
 /**
  * More than one card a day (concept, 12-06). A group can run several cards side by side, say the main card
- * plus "Late NBA", each with its own picks and lock, and optionally its own rules.
+ * plus "Late NBA", each with its own picks and lock, and optionally its own rules. Anyone in the group can start
+ * one (owner, 12-06); organizers still lock cards.
  * These pieces show the cards: the list on the Group tab, the switcher on the Card tab, and the sheet that
  * starts a new card.
  */

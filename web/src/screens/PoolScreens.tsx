@@ -81,18 +81,17 @@ export function PoolScreen(p: PoolScreenProps) {
         <>
           <SectionTitle
             aside={p.cards.length ? `${p.cards.length} ${p.cards.length === 1 ? 'card' : 'cards'} · ${fmtDay(p.today.date)}` : fmtDay(p.today.date)}
-            action={organizer && p.cards.length > 0 ? <SmallPill onClick={p.onNewCard} icon={<AddRounded sx={{ fontSize: 20 }} />}>New card</SmallPill> : undefined}
+            action={p.cards.length > 0 ? <SmallPill onClick={p.onNewCard} icon={<AddRounded sx={{ fontSize: 20 }} />}>New card</SmallPill> : undefined}
           >Today’s cards</SectionTitle>
           {p.cards.length > 0
             ? <CardList cards={p.cards} pool={p.pool} me={p.me} personOf={p.personOf} onOpen={p.onOpenCard} />
             : (
               <Panel tinted sx={{ p: 2, textAlign: 'center' }}>
                 <Typography sx={{ fontSize: 16, fontWeight: 700 }}>No card yet today</Typography>
-                <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25 }}>{organizer ? 'Start one and everyone gets a notification.' : 'An organizer starts today’s card.'}</Typography>
-                {organizer && <Button variant="contained" onClick={p.onNewCard} startIcon={<AddRounded />} sx={{ mt: 1.5, minHeight: 44 }}>Start today’s card</Button>}
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25 }}>Anyone can start one; everyone gets a notification.</Typography>
+                <Button variant="contained" onClick={p.onNewCard} startIcon={<AddRounded />} sx={{ mt: 1.5, minHeight: 44 }}>Start today’s card</Button>
               </Panel>
             )}
-          {!organizer && p.cards.length > 0 && <Note>Organizers can start more cards for the day.</Note>}
         </>
       )}
 

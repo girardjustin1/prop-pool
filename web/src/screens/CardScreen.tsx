@@ -80,7 +80,7 @@ export function CardScreen(p: CardScreenProps) {
   const publishCheck = canPublish(card, pool, me);
   const { price } = cardNumbers(card, pool);
   const lock = lockTime(card, r);
-  const switcher = many ? <CardSwitcher cards={p.cards!} current={card.id} onPick={p.onPickCard} onNew={roleOf(p.pool, me) === 'organizer' ? p.onNewCard : undefined} /> : undefined;
+  const switcher = many ? <CardSwitcher cards={p.cards!} current={card.id} onPick={p.onPickCard} onNew={p.onNewCard} /> : undefined;
   const header = <AppHeader title={many ? cardName(card) : 'Today’s card'} below={switcher} subtitle={fmtDay(card.date)} badge={p.live ? <LiveBadge status={p.live} /> : undefined} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
   const nudge = (id: string) => { setNudged((x) => new Set(x).add(id)); p.onNudge?.(id); };
 
