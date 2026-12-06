@@ -50,7 +50,10 @@ export function Screen({ top, children, bottom, tint = false }: { top?: ReactNod
   return (
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative', bgcolor: tint ? 'background.panel' : 'background.default' }}>
       {top && <Box sx={{ flexShrink: 0, zIndex: 2, boxShadow: '0 2px 4px rgba(5,40,90,0.08)' }}>{top}</Box>}
-      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', pb: 2, '&::-webkit-scrollbar': { display: 'none' } }}>{children}</Box>
+      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', pb: 2, '&::-webkit-scrollbar': { display: 'none' } }}>
+        {/* Anything too wide is cut off here instead of pushing the page sideways (iOS can pan an overflow-x: hidden list). */}
+        <Box sx={{ overflowX: 'clip', minWidth: 0 }}>{children}</Box>
+      </Box>
       {bottom && <Box sx={{ flexShrink: 0, zIndex: 2 }}>{bottom}</Box>}
     </Box>
   );
