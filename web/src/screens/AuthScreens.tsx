@@ -5,7 +5,7 @@
  * they're straight into that group. No passwords. In the real app the code comes from Clerk
  * (src/live); in the prototype any 6 digits work.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -48,10 +48,22 @@ export function WelcomeScreen({ onContinue, onJoin }: { onContinue?: () => void;
 
 // ---- Loading, and signed in with no group yet ------------------------------------------------
 
-export function LoadingScreen() {
+/** The logo while sign-in loads. If it takes too long (a blocked or stale sign-in), say so and offer a retry. */
+export function LoadingScreen({ slowAfterMs = 12000, slow: slowProp }: { slowAfterMs?: number; slow?: boolean }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setLate(true), slowAfterMs); return () => window.clearTimeout(t); }, [slowAfterMs]);
+  const slow = slowProp ?? late;
   return (
-    <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', bgcolor: 'navy.main' }} aria-busy aria-label="Loading">
-      <Wordmark size={36} light />
+    <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', bgcolor: 'navy.main', px: 3 }} aria-busy={!slow} aria-label="Loading">
+      <Stack spacing={2.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
+        <Wordmark size={36} light />
+        {slow && (
+          <>
+            <Typography sx={{ color: 'rgba(255,255,255,0.85)', fontSize: 16, maxWidth: 300 }}>Sign-in is taking longer than usual. Check your connection, or open prop-pool.com in a private tab.</Typography>
+            <Button variant="contained" onClick={() => window.location.reload()} sx={{ minHeight: 48, px: 4 }}>Try again</Button>
+          </>
+        )}
+      </Stack>
     </Box>
   );
 }

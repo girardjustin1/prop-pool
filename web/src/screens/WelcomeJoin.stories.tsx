@@ -37,3 +37,4 @@ export const JoinEmpty: S = { name: 'Join with a code', render: () => <JoinScree
 export const JoinFound: S = { name: 'Join · code found', render: () => <JoinScreen code="DEGEN7" onCode={fn()} pool={POOLS[2]} personOf={personById} onBack={fn()} onJoin={fn()} /> };
 export const NoGroup: S = { name: '6 · Signed up, no group yet', render: () => <NoGroupScreen name="Mike Torres" onCreate={fn()} onJoin={fn()} onProfile={fn()} /> };
 export const Loading: S = { name: 'Loading (real app)', render: () => <LoadingScreen /> };
+export const LoadingSlow: S = { name: 'Loading · taking too long', render: () => <LoadingScreen slow /> };
