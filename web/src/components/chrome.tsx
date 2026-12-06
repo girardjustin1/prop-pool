@@ -94,7 +94,7 @@ export function AppHeader({ title, subtitle, onBack, right, below, badge }: { ti
           <Typography noWrap sx={{ fontSize: 21, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{title}</Typography>
           {(subtitle || badge) && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-              {subtitle && <Typography noWrap sx={{ fontSize: 13.5, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</Typography>}
+              {subtitle && <Typography noWrap sx={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</Typography>}
               {badge}
             </Stack>
           )}
@@ -118,7 +118,7 @@ export function LiveBadge({ status }: { status: 'connecting' | 'live' | 'offline
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }} role="status" aria-label={on ? 'Live: changes show up instantly' : 'Reconnecting'}>
       <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: on ? '#34D399' : 'accent.main', animation: on ? `${livePulse} 1.8s infinite` : 'none' }} />
-      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: on ? '#34D399' : 'accent.main', letterSpacing: '0.04em' }}>{on ? 'LIVE' : 'RECONNECTING'}</Typography>
+      <Typography sx={{ fontSize: 12, fontWeight: 700, color: on ? '#34D399' : 'accent.main', letterSpacing: '0.04em' }}>{on ? 'LIVE' : 'RECONNECTING'}</Typography>
     </Stack>
   );
 }
@@ -175,7 +175,7 @@ export function Pills<T extends string>({ options, value, onChange, label }: { o
 
 /** FanDuel's small uppercase, letter-spaced text (dates, "TOTAL WAGER", column heads). */
 export function Caps({ children, sx }: { children: ReactNode; sx?: object }) {
-  return <Typography component="span" sx={{ fontSize: 12.5, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'text.secondary', fontVariantNumeric: 'tabular-nums', ...sx }}>{children}</Typography>;
+  return <Typography component="span" sx={{ fontSize: 12, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'text.secondary', fontVariantNumeric: 'tabular-nums', ...sx }}>{children}</Typography>;
 }
 
 /** A white block on the tinted page, edge to edge (FanDuel's sections). */
@@ -193,8 +193,8 @@ export function SectionTitle({ children, aside, action }: { children: ReactNode;
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, pt: 2.5, pb: 1 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 20, fontWeight: 700, color: 'navy.main', lineHeight: 1.2 }}>{children}</Typography>
-        {aside && <Typography sx={{ fontSize: 13.5, color: 'text.secondary', mt: 0.25 }}>{aside}</Typography>}
+        <Typography sx={{ fontSize: 17, fontWeight: 700, color: 'navy.main', lineHeight: 1.2 }}>{children}</Typography>
+        {aside && <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{aside}</Typography>}
       </Box>
       {action}
     </Stack>
@@ -236,7 +236,7 @@ export function BottomNav({ value, onChange, badge = 0 }: { value: NavKey; onCha
             key={key}
             aria-current={on ? 'page' : undefined}
             onClick={() => onChange?.(key)}
-            sx={{ position: 'relative', flexDirection: 'column', gap: 0.25, minHeight: 56, py: 0.75, fontSize: 12.5, color: on ? 'primary.main' : 'text.primary' }}
+            sx={{ position: 'relative', flexDirection: 'column', gap: 0.25, minHeight: 56, py: 0.75, fontSize: 12, color: on ? 'primary.main' : 'text.primary' }}
           >
             <Icon sx={{ fontSize: 26 }} />
             {label}
@@ -263,7 +263,7 @@ export function CardDock({ legs, maxLegs, price, headline, avatars, onOpen, labe
     >
       <Box sx={{ width: 30, height: 30, borderRadius: '50%', bgcolor: 'primary.main', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>{legs}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 17, fontWeight: 700, color: 'primary.main', lineHeight: 1.2 }} noWrap>{label}</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'primary.main', lineHeight: 1.2 }} noWrap>{label}</Typography>
         {avatars}
       </Box>
       <Box sx={{ textAlign: 'right' }}>
@@ -289,12 +289,12 @@ export function Sheet({ open, onClose, title, children, footer, full = false }: 
         {full ? (
           <Stack direction="row" sx={{ alignItems: 'center', px: 2, minHeight: 60 }}>
             <Box sx={{ width: 60 }} />
-            <Typography sx={{ flex: 1, textAlign: 'center', fontSize: 19, fontWeight: 700 }}>{title}</Typography>
-            <ButtonBase onClick={onClose} sx={{ width: 60, minHeight: 44, justifyContent: 'flex-end', fontSize: 17, color: 'primary.main' }}>Close</ButtonBase>
+            <Typography sx={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{title}</Typography>
+            <ButtonBase onClick={onClose} sx={{ width: 60, minHeight: 44, justifyContent: 'flex-end', fontSize: 15, color: 'primary.main' }}>Close</ButtonBase>
           </Stack>
         ) : (
           <Stack direction="row" sx={{ alignItems: 'center', pl: 2, pr: 0.5, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
-            <Typography sx={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{title}</Typography>
+            <Typography sx={{ flex: 1, fontSize: 17, fontWeight: 700 }}>{title}</Typography>
             <ButtonBase aria-label="Close" onClick={onClose} sx={{ width: 44, height: 44, borderRadius: 2, color: 'text.secondary' }}><CloseRounded /></ButtonBase>
           </Stack>
         )}

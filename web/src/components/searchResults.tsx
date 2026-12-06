@@ -70,7 +70,7 @@ function Row({ icon, text, query, onClick, onRemove }: { icon: ReactNode; text: 
     <Stack direction="row" sx={{ alignItems: 'center', pr: onRemove ? 1 : 0 }}>
       <ButtonBase onClick={onClick} aria-label={text} sx={{ display: 'flex', flex: 1, minWidth: 0, justifyContent: 'flex-start', gap: 2, px: 2.5, minHeight: 56, textAlign: 'left' }}>
         {icon}
-        <Typography noWrap sx={{ fontSize: 16 }}><Highlight text={text} query={query} /></Typography>
+        <Typography noWrap sx={{ fontSize: 15 }}><Highlight text={text} query={query} /></Typography>
       </ButtonBase>
       {onRemove && <ButtonBase aria-label={`Remove ${text}`} onClick={onRemove} sx={{ width: 44, height: 44, borderRadius: '50%', color: 'text.secondary' }}><CloseRounded sx={{ fontSize: 20 }} /></ButtonBase>}
     </Stack>
@@ -145,7 +145,7 @@ function Footer({ game, onMore }: { game: Game; onMore?: () => void }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, pt: 1, pb: 1.75 }}>
       <LeagueBadge sport={game.sport} />
-      <Caps sx={{ flex: 1, fontSize: 11.5, color: 'text.primary' }}>{footTime(game)}</Caps>
+      <Caps sx={{ flex: 1, fontSize: 12, color: 'text.primary' }}>{footTime(game)}</Caps>
       {onMore && (
         <ButtonBase onClick={onMore} sx={{ minHeight: 36, gap: 0.25, fontSize: 14, color: 'primary.main', borderRadius: 1 }}>More wagers<ChevronRightRounded sx={{ fontSize: 18 }} /></ButtonBase>
       )}
@@ -157,7 +157,7 @@ function Footer({ game, onMore }: { game: Game; onMore?: () => void }) {
 function MarketHead({ title, columns }: { title: string; columns?: string[] }) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 1.5, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-      <Typography sx={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{title}</Typography>
+      <Typography sx={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{title}</Typography>
       {columns?.map((c) => <Caps key={c} sx={{ width: COL, ml: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
     </Stack>
   );
@@ -195,7 +195,7 @@ function OverUnderMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketPro
       {[...hits].sort(byLine).map((h) => (
         <Stack key={h.selection.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 14.5 }}>{who} {h.selection.side === 'under' ? 'Under' : 'Over'}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14 }}>{who} {h.selection.side === 'under' ? 'Under' : 'Over'}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick, label: `${h.selection.side === 'under' ? 'U' : 'O'} ${h.selection.line}` })}
         </Stack>
       ))}
@@ -218,14 +218,14 @@ function AltMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketProps) {
       {shown.map((h) => (
         <Stack key={h.selection.id} direction="row" sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 14.5, ml: 1.5, fontVariantNumeric: 'tabular-nums' }}>{h.selection.line}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14, ml: 1.5, fontVariantNumeric: 'tabular-nums' }}>{h.selection.line}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick })}
           <EmptyBox />
         </Stack>
       ))}
       <Footer game={rows[0].game} onMore={onMore} />
       {rows.length > LADDER_ROWS && (
-        <ButtonBase onClick={() => setAll((x) => !x)} sx={{ display: 'flex', width: '100%', minHeight: 44, borderTop: 1, borderColor: 'divider', fontSize: 14.5, color: 'primary.main' }}>{all ? 'Show less' : 'Show all'}</ButtonBase>
+        <ButtonBase onClick={() => setAll((x) => !x)} sx={{ display: 'flex', width: '100%', minHeight: 44, borderTop: 1, borderColor: 'divider', fontSize: 14, color: 'primary.main' }}>{all ? 'Show less' : 'Show all'}</ButtonBase>
       )}
     </Box>
   );
@@ -240,7 +240,7 @@ function ListMarket({ hits, focusId, isBlocked, onPick, onMore }: MarketProps) {
       {[...hits].sort(byLine).map((h) => (
         <Stack key={h.selection.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
           {avatarFor(h)}
-          <Typography sx={{ flex: 1, fontSize: 14.5 }}>{h.selection.player ?? h.selection.label}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 14 }}>{h.selection.player ?? h.selection.label}</Typography>
           {priceFor({ h, focusId, isBlocked, onPick })}
         </Stack>
       ))}
@@ -277,7 +277,7 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
       <Box sx={{ display: 'flex', alignItems: 'center', gap: GAP }}>
         <Stack direction="row" spacing={1} sx={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
           <TeamMark team={t} size={28} sport={game.sport} />
-          <Typography noWrap sx={{ fontSize: 14.5, color: 'primary.dark' }}>{t.abbr} {t.name}</Typography>
+          <Typography noWrap sx={{ fontSize: 14, color: 'primary.dark' }}>{t.abbr} {t.name}</Typography>
         </Stack>
         {box(spread, sp, sp ? sp.short.split(' ').pop() : undefined)}
         {box(ml, mo)}
@@ -288,7 +288,7 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: GAP, px: 2, py: 1.25, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography sx={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
+        <Typography sx={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
         {['Spread', 'Money', 'Total'].map((c) => <Caps key={c} sx={{ width: COL, flexShrink: 0, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
       </Box>
       <Stack spacing={0.5} sx={{ px: 2, pt: 1.25 }}>

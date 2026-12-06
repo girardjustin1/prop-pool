@@ -114,7 +114,7 @@ export function BoardScreen(p: BoardScreenProps) {
           {m.selections.map((s) => (
             <Stack key={s.id} direction="row" spacing={1.25} sx={{ px: 2, py: 1, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
               <PlayerAvatar name={s.player ?? s.label} sport={g.sport} size={40} teams={[g.away.abbr, g.home.abbr]} />
-              <Typography sx={{ flex: 1, fontSize: 16.5 }}>{s.player ?? s.label}</Typography>
+              <Typography sx={{ flex: 1, fontSize: 15 }}>{s.player ?? s.label}</Typography>
               <PriceButton price={s.price} closed={s.closed} blocked={blocked(g, m, s)} onClick={() => pick(g, m, s)} minWidth={78} />
             </Stack>
           ))}
@@ -264,26 +264,26 @@ export function AddPickSheet(p: AddPickSheetProps) {
       title={check.ok ? `Add to ${p.pool.name}` : 'Can’t add this one'}
       footer={
         check.ok
-          ? <Button fullWidth variant="contained" onClick={() => { p.onConfirm?.(note.trim()); setNote(''); }} sx={{ minHeight: 52, fontSize: 17 }}>Add pick · {fmtPrice(selection.price)}</Button>
+          ? <Button fullWidth variant="contained" onClick={() => { p.onConfirm?.(note.trim()); setNote(''); }} sx={{ minHeight: 52, fontSize: 16 }}>Add pick · {fmtPrice(selection.price)}</Button>
           : <Button fullWidth variant="outlined" onClick={p.onClose}>Pick another</Button>
       }
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', py: 0.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>{selection.label}</Typography>
+          <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{selection.label}</Typography>
           <Caps sx={{ display: 'block', mt: 0.25 }}>{market.name}</Caps>
           <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.5 }}>{game.away.name} @ {game.home.name} · {fmtKickoff(game.startsAt)} ET</Typography>
         </Box>
-        <Typography sx={{ fontSize: 19, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(selection.price)}</Typography>
+        <Typography sx={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(selection.price)}</Typography>
       </Stack>
       {check.ok ? (
         <>
           <Stack direction="row" sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: 'background.subtle', alignItems: 'baseline' }}>
             <Box sx={{ flex: 1 }}>
               <Typography sx={{ fontSize: 15, fontWeight: 600 }}>The card with your pick</Typography>
-              <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Prices multiplied; FanDuel’s parlay price can differ.</Typography>
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>Prices multiplied; FanDuel’s parlay price can differ.</Typography>
             </Box>
-            <Typography sx={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{prices.length} legs · {after !== null ? fmtPrice(after) : '—'}</Typography>
+            <Typography sx={{ fontSize: 16, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{prices.length} legs · {after !== null ? fmtPrice(after) : '—'}</Typography>
           </Stack>
           <InputBase
             value={note}

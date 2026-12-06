@@ -60,12 +60,12 @@ export function CardList({ cards, pool, me, personOf, onOpen }: { cards: Card[];
             <Box sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: c.status === 'open' ? 'primary.main' : 'background.panel', color: c.status === 'open' ? '#fff' : 'navy.main', display: 'grid', placeItems: 'center', fontSize: 15, fontWeight: 700, flexShrink: 0 }}>{c.legs.length}</Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: 17, fontWeight: 700, color: 'primary.dark', minWidth: 0 }}>{cardName(c)}</Typography>
+                <Typography noWrap sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark', minWidth: 0 }}>{cardName(c)}</Typography>
                 <StatusPill status={c.status} />
               </Stack>
-              <Typography noWrap sx={{ fontSize: 13.5, color: 'text.secondary' }}>{cardSummary(c, pool, personOf, me)}</Typography>
+              <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{cardSummary(c, pool, personOf, me)}</Typography>
               {(changes.length > 0 || part) && (
-                <Typography noWrap sx={{ fontSize: 13.5, color: 'text.secondary' }}>
+                <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>
                   {part && <Box component="span" sx={part !== 'You’re in' ? { color: 'pending.main', fontWeight: 600 } : undefined}>{part} · </Box>}
                   {changes.length ? changes.join(' · ') : 'Group rules'}
                 </Typography>
@@ -95,7 +95,7 @@ export function CardSwitcher({ cards, current, onPick, onNew }: { cards: Card[];
         return (
           <ButtonBase key={c.id} role="tab" aria-selected={on} onClick={() => onPick?.(c.id)} sx={{ flexShrink: 0, minHeight: 34, pl: 1.75, pr: 0.75, gap: 0.75, borderRadius: 99, fontSize: 14, fontWeight: 700, bgcolor: on ? 'primary.main' : 'background.panel', color: on ? '#fff' : 'navy.main' }}>
             {cardName(c)}
-            <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, bgcolor: on ? 'rgba(255,255,255,0.22)' : 'background.default', fontSize: 12.5, lineHeight: '22px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{c.legs.length}</Box>
+            <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, bgcolor: on ? 'rgba(255,255,255,0.22)' : 'background.default', fontSize: 12, lineHeight: '22px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{c.legs.length}</Box>
           </ButtonBase>
         );
       })}
@@ -116,7 +116,7 @@ function Choice({ on, title, hint, onClick }: { on: boolean; title: string; hint
       <Box sx={{ width: 22, height: 22, mt: 0.25, borderRadius: '50%', border: 2, borderColor: on ? 'primary.main' : 'divider', bgcolor: on ? 'primary.main' : 'transparent', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>{on && <CheckRounded sx={{ fontSize: 15 }} />}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: 16, fontWeight: 700 }}>{title}</Typography>
-        <Typography sx={{ fontSize: 13.5, color: 'text.secondary', lineHeight: 1.35 }}>{hint}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.35 }}>{hint}</Typography>
       </Box>
     </ButtonBase>
   );
@@ -148,7 +148,7 @@ export function NewCardSheet({ open, pool, existing, onClose, onCreate, initialN
       onClose={onClose}
       title="New card for today"
       footer={
-        <Button fullWidth variant="contained" disabled={!clean || clash} onClick={() => onCreate?.({ name: clean, customRules: custom })} sx={{ minHeight: 52, fontSize: 17 }}>
+        <Button fullWidth variant="contained" disabled={!clean || clash} onClick={() => onCreate?.({ name: clean, customRules: custom })} sx={{ minHeight: 52, fontSize: 16 }}>
           {custom ? 'Next: set its rules' : 'Start card'}
         </Button>
       }

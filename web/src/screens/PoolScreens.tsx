@@ -115,7 +115,7 @@ export function PoolScreen(p: PoolScreenProps) {
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <PersonAvatar person={person} size={36} />
               <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontSize: 17, fontWeight: 700, color: 'primary.dark' }}>{person.name}{m.personId === p.me ? ' (you)' : ''}</Typography>
+                <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{person.name}{m.personId === p.me ? ' (you)' : ''}</Typography>
                 <Typography variant="caption" color="text.secondary">@{person.handle}</Typography>
               </Box>
               {m.role === 'organizer' && (
@@ -156,7 +156,7 @@ function Stepper({ label, hint, value, min, max, onChange }: { label: string; hi
     <Row end={
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconButton aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)} sx={{ width: 44, height: 44 }}><RemoveRounded /></IconButton>
-        <Typography sx={{ minWidth: 24, textAlign: 'center', fontWeight: 800, fontSize: 18 }} aria-live="polite">{value}</Typography>
+        <Typography sx={{ minWidth: 24, textAlign: 'center', fontWeight: 800, fontSize: 17 }} aria-live="polite">{value}</Typography>
         <IconButton aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)} sx={{ width: 44, height: 44 }}><AddRounded /></IconButton>
       </Stack>
     }>

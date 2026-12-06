@@ -72,11 +72,11 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
   return (
     <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', opacity: started ? 0.5 : 1 }}>
       <ButtonBase onClick={onOpen} sx={{ display: 'flex', justifyContent: 'flex-start', maxWidth: '100%', minHeight: 32, borderRadius: 1, color: 'primary.dark', gap: 0.25 }}>
-        <Typography sx={{ fontSize: 15.5, color: 'inherit', minWidth: 0 }} noWrap>{teamLabel(game.away)} @ {teamLabel(game.home)}</Typography>
+        <Typography sx={{ fontSize: 15, color: 'inherit', minWidth: 0 }} noWrap>{teamLabel(game.away)} @ {teamLabel(game.home)}</Typography>
         <ChevronRightRounded sx={{ fontSize: 20 }} />
       </ButtonBase>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-        <Box component="span" sx={{ px: 0.75, borderRadius: 0.75, border: 1.5, borderColor: 'navy.main', bgcolor: 'navy.main', color: 'accent.main', fontSize: 11.5, fontWeight: 800, fontStyle: 'italic', lineHeight: '18px' }}>{sportShort(game.sport)}</Box>
+        <Box component="span" sx={{ px: 0.75, borderRadius: 0.75, border: 1.5, borderColor: 'navy.main', bgcolor: 'navy.main', color: 'accent.main', fontSize: 12, fontWeight: 800, fontStyle: 'italic', lineHeight: '18px' }}>{sportShort(game.sport)}</Box>
         <Caps>{started ? 'Started' : `${fmtTime(game.startsAt).replace(' ', '')} ET`}</Caps>
         {!game.fanduelUrl && <Caps sx={{ color: 'text.disabled' }}>· No FanDuel link</Caps>}
       </Stack>
@@ -96,7 +96,7 @@ export function FeaturedPlayers({ players, onPick }: { players: { name: string; 
         return (
           <ButtonBase key={pl.name} onClick={() => onPick?.(pl.name)} sx={{ flexDirection: 'column', width: 84, flexShrink: 0, borderRadius: 2 }}>
             <Box sx={{ p: '3px', borderRadius: '50%', border: 2, borderColor: 'primary.main' }}><PlayerAvatar name={pl.name} sport={pl.sport} size={64} teams={pl.teams} /></Box>
-            <Typography sx={{ mt: 0.75, fontSize: 14.5, lineHeight: 1.2, textAlign: 'center' }}>{pl.name}</Typography>
+            <Typography sx={{ mt: 0.75, fontSize: 14, lineHeight: 1.2, textAlign: 'center' }}>{pl.name}</Typography>
           </ButtonBase>
         );
       })}
@@ -120,7 +120,7 @@ export function PropLines({ game, market, onPick, isBlocked }: { game: Game; mar
     <Stack direction="row" spacing={1.25} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
       <PlayerAvatar name={market.player ?? market.name} sport={game.sport} size={34} teams={[game.away.abbr, game.home.abbr]} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{market.player ?? market.name}</Typography>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.25 }}>{market.player ?? market.name}</Typography>
         <Caps sx={{ display: 'block' }}>{market.name} · {game.away.abbr} @ {game.home.abbr}</Caps>
       </Box>
       {two

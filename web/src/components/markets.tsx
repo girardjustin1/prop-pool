@@ -87,7 +87,7 @@ export function GameRow({ game, onOpen, started = false }: { game: Game; onOpen?
   const team = (t: Team) => (
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
       <TeamMark team={t} sport={game.sport} />
-      <Typography noWrap sx={{ fontSize: 17, fontWeight: 600 }}>{t.name}</Typography>
+      <Typography noWrap sx={{ fontSize: 15, fontWeight: 600 }}>{t.name}</Typography>
     </Stack>
   );
   return (
@@ -148,8 +148,8 @@ export function HitRow({ hit, onPick, blocked = false }: { hit: Hit; onPick?: ()
   return (
     <Stack direction="row" spacing={1.5} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.25, color: selection.closed ? 'text.secondary' : 'primary.main' }}>{selection.label}</Typography>
-        <Typography noWrap sx={{ fontSize: 13.5, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: selection.closed ? 'text.secondary' : 'primary.main' }}>{selection.label}</Typography>
+        <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>
           {sportShort(game.sport)} · {market.name} · {game.away.abbr} @ {game.home.abbr} · {fmtKickoff(game.startsAt)}
         </Typography>
       </Box>

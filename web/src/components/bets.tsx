@@ -99,7 +99,7 @@ export function PriceButton({ label, price, onClick, selected = false, blocked =
       }}
     >
       {moved && <Box aria-hidden sx={{ position: 'absolute', top: 3, left: 5, width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: (t) => `7px solid ${t.palette.loss.main}` }} />}
-      {label && <Typography sx={{ fontSize: 12.5, color: 'text.primary', maxWidth: '100%', lineHeight: 1.1, ...PRICE }} noWrap>{label}</Typography>}
+      {label && <Typography sx={{ fontSize: 12, color: 'text.primary', maxWidth: '100%', lineHeight: 1.1, ...PRICE }} noWrap>{label}</Typography>}
       <Typography sx={{ ...PRICE, fontSize: 14, fontWeight: 700, lineHeight: 1.15, color: blocked ? 'text.secondary' : 'primary.dark' }}>{fmtPrice(price)}</Typography>
     </ButtonBase>
   );
@@ -127,7 +127,7 @@ export function AvatarStack({ people, size = 28, max = 5 }: { people: Person[]; 
       {people.slice(0, max).map((p, i) => (
         <Box key={p.id} sx={{ ml: i ? -0.75 : 0, borderRadius: '50%', boxShadow: (t) => `0 0 0 2px ${t.palette.background.default}` }}><PersonAvatar person={p} size={size} /></Box>
       ))}
-      {people.length > max && <Typography sx={{ ml: 0.75, fontSize: 12.5, fontWeight: 600, color: 'text.secondary' }}>+{people.length - max}</Typography>}
+      {people.length > max && <Typography sx={{ ml: 0.75, fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>+{people.length - max}</Typography>}
     </Stack>
   );
 }
@@ -180,8 +180,8 @@ export function LegRow({ leg, person, closed = false, onRemove, isMe = false }: 
     <Stack direction="row" spacing={1.5} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 }, opacity: leg.result === 'push' ? 0.6 : 1 }}>
       <PersonAvatar person={person} sport={p.sport} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.25, color: lost ? 'loss.main' : 'primary.main', textDecoration: lost ? 'line-through' : 'none' }}>{p.label}</Typography>
-        <Typography sx={{ fontSize: 13.5, color: 'text.secondary', lineHeight: 1.35 }}>
+        <Typography sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: lost ? 'loss.main' : 'primary.main', textDecoration: lost ? 'line-through' : 'none' }}>{p.label}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.35 }}>
           {isMe ? 'You' : person.name.split(' ')[0]} · {p.marketName} · {p.game} · {fmtTime(p.startsAt)}
         </Typography>
         {leg.note && <Typography sx={{ mt: 0.25, fontSize: 13, color: 'text.tertiary' }}>“{leg.note}”</Typography>}
@@ -201,7 +201,7 @@ export function LegRow({ leg, person, closed = false, onRemove, isMe = false }: 
 export function OpenSlot({ onAdd, left = 1, sx }: { onAdd?: () => void; left?: number; sx?: object }) {
   return (
     <Box sx={{ mx: 1, p: 2, borderRadius: 4, border: 1, borderColor: 'divider', bgcolor: 'background.subtle', ...sx }}>
-      <Typography sx={{ fontSize: 18, fontWeight: 600 }}>Your leg{left > 1 ? `s · ${left} left` : ''}</Typography>
+      <Typography sx={{ fontSize: 17, fontWeight: 600 }}>Your leg{left > 1 ? `s · ${left} left` : ''}</Typography>
       <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25, mb: 1.5 }}>Pick any bet on FanDuel’s board today. It goes on the card for everyone.</Typography>
       <Button fullWidth variant="contained" onClick={onAdd} sx={{ minHeight: 48 }}>Find a bet</Button>
     </Box>

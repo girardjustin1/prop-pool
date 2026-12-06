@@ -80,12 +80,12 @@ export function PickLine({ leg, closed = false, onRemove }: { leg: Leg; closed?:
   return (
     <Stack direction="row" spacing={1.5} sx={{ py: 1, alignItems: 'flex-start' }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{p.label}</Typography>
+        <Typography sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{p.label}</Typography>
         <Caps sx={{ display: 'block', mt: 0.25 }}>{p.marketName} · {p.game} · {fmtTime(p.startsAt)}</Caps>
-        {leg.note && <Typography sx={{ fontSize: 13.5, color: 'text.tertiary', mt: 0.25 }}>“{leg.note}”</Typography>}
+        {leg.note && <Typography sx={{ fontSize: 13, color: 'text.tertiary', mt: 0.25 }}>“{leg.note}”</Typography>}
         {onRemove && <ButtonBase onClick={onRemove} sx={{ mt: 0.25, minHeight: 32, ml: -0.5, px: 0.5, borderRadius: 1, fontSize: 14, fontWeight: 600, color: 'loss.main' }}>Remove</ButtonBase>}
       </Box>
-      {closed ? <ClosedPrice value={p.price} /> : <Typography sx={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(p.price)}</Typography>}
+      {closed ? <ClosedPrice value={p.price} /> : <Typography sx={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(p.price)}</Typography>}
     </Stack>
   );
 }
@@ -99,8 +99,8 @@ export function PersonBlock({ person, isMe, legs, allowed, closedIds, onRemove, 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <PersonAvatar person={person} size={40} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{person.name}{isMe ? ' (You)' : ''}</Typography>
-          <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{legs.length ? `${legs.length} pick${legs.length === 1 ? '' : 's'}${allowed > legs.length ? ` of ${allowed}` : ''}` : 'No pick yet'}</Typography>
+          <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{person.name}{isMe ? ' (You)' : ''}</Typography>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{legs.length ? `${legs.length} pick${legs.length === 1 ? '' : 's'}${allowed > legs.length ? ` of ${allowed}` : ''}` : 'No pick yet'}</Typography>
         </Box>
         {!legs.length && onNudge && <SmallPill onClick={onNudge}>{nudged ? 'Nudged' : 'Nudge'}</SmallPill>}
       </Stack>
@@ -119,7 +119,7 @@ export function DeadlineRow({ text, onEdit }: { text: string; onEdit?: () => voi
   return (
     <Stack direction="row" spacing={1.5} sx={{ mx: 2, mt: 1.5, px: 1.75, minHeight: 52, borderRadius: 2, bgcolor: 'background.panel', alignItems: 'center' }}>
       <AccessTimeRounded sx={{ color: 'navy.main' }} />
-      <Typography sx={{ flex: 1, fontSize: 16, fontWeight: 500 }}>{text}</Typography>
+      <Typography sx={{ flex: 1, fontSize: 15, fontWeight: 500 }}>{text}</Typography>
       {onEdit && <ButtonBase aria-label="Change the rules" onClick={onEdit} sx={{ width: 44, height: 44, borderRadius: 2, mr: -1 }}><EditOutlined sx={{ fontSize: 20 }} /></ButtonBase>}
     </Stack>
   );
@@ -131,8 +131,8 @@ function SheetRow({ icon, label, detail, danger = false, onClick }: { icon: Reac
     <ButtonBase onClick={onClick} sx={{ width: '100%', justifyContent: 'flex-start', gap: 1.5, minHeight: 56, px: 0.5, borderRadius: 2, textAlign: 'left', color: danger ? 'loss.main' : 'text.primary' }}>
       <Box sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: 'background.panel', display: 'grid', placeItems: 'center', color: danger ? 'loss.main' : 'navy.main', flexShrink: 0 }}>{icon}</Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: 16.5, fontWeight: 600, color: 'inherit' }}>{label}</Typography>
-        {detail && <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{detail}</Typography>}
+        <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'inherit' }}>{label}</Typography>
+        {detail && <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{detail}</Typography>}
       </Box>
     </ButtonBase>
   );
@@ -174,11 +174,11 @@ export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, on
       <Sheet open={open} onClose={close} title={member.isMe ? `Sit out ${cardName}?` : `Take ${first} off ${cardName}?`}
         footer={
           <Stack spacing={1}>
-            <Button fullWidth variant="contained" color="loss" onClick={() => { setConfirming(false); onSetOut?.(true); onClose(); }} sx={{ minHeight: 52, fontSize: 17 }}>{member.isMe ? 'Sit this card out' : `Take ${first} off`}</Button>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setConfirming(false); onSetOut?.(true); onClose(); }} sx={{ minHeight: 52, fontSize: 16 }}>{member.isMe ? 'Sit this card out' : `Take ${first} off`}</Button>
             <Button fullWidth onClick={() => setConfirming(false)} sx={{ minHeight: 44 }}>Keep {member.isMe ? 'me' : 'them'} on</Button>
           </Stack>
         }>
-        <Typography sx={{ fontSize: 16, mb: 1 }}>
+        <Typography sx={{ fontSize: 15, mb: 1 }}>
           {member.isMe ? 'Nobody waits on you' : `Nobody waits on ${first}`}, and this card won’t count as a missed card on {member.isMe ? 'your' : 'their'} record.
           {member.picked > 0 && <Box component="span" sx={{ fontWeight: 600, color: 'pending.main' }}> {picks} come{member.picked === 1 ? 's' : ''} off the card.</Box>}
         </Typography>
@@ -191,8 +191,8 @@ export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, on
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
         <PersonAvatar person={member.person} size={52} />
         <Box>
-          <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{member.person.name}{member.organizer ? ' · Organizer' : ''}</Typography>
-          <Typography sx={{ fontSize: 14.5, color: member.out ? 'text.secondary' : done ? 'win.main' : 'pending.main' }}>{status}</Typography>
+          <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{member.person.name}{member.organizer ? ' · Organizer' : ''}</Typography>
+          <Typography sx={{ fontSize: 14, color: member.out ? 'text.secondary' : done ? 'win.main' : 'pending.main' }}>{status}</Typography>
         </Box>
       </Stack>
       <Stack spacing={0.5}>

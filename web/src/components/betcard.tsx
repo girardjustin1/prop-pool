@@ -36,9 +36,9 @@ export function GroupPill({ name, count }: { name: string; count: number }) {
     <Stack direction="row" sx={{ display: 'inline-flex', alignItems: 'stretch', height: 30, borderRadius: 1, border: 1.5, borderColor: 'primary.dark', overflow: 'hidden' }}>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', px: 1, bgcolor: 'primary.dark', color: '#fff' }}>
         <GroupsRounded sx={{ fontSize: 17 }} />
-        <Caps sx={{ color: '#fff', fontSize: 12.5 }}>{name}</Caps>
+        <Caps sx={{ color: '#fff', fontSize: 12 }}>{name}</Caps>
       </Stack>
-      <Stack sx={{ justifyContent: 'center', px: 1 }}><Caps sx={{ color: 'text.primary', fontSize: 12.5 }}>{count} {count === 1 ? 'friend' : 'friends'}</Caps></Stack>
+      <Stack sx={{ justifyContent: 'center', px: 1 }}><Caps sx={{ color: 'text.primary', fontSize: 12 }}>{count} {count === 1 ? 'friend' : 'friends'}</Caps></Stack>
     </Stack>
   );
 }
@@ -54,23 +54,23 @@ export function RailLeg({ leg, person, isMe, last, closed = false }: { leg: Leg;
       <Box sx={{ width: 44, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
         {/* The rail: one grey line through every mark. */}
         <Box aria-hidden sx={{ position: 'absolute', top: 0, bottom: last ? '50%' : 0, width: 1.5, bgcolor: TOKENS.border }} />
-        <Box sx={{ position: 'relative', mt: 2.25 }}><ResultMark result={leg.result} /></Box>
+        <Box sx={{ position: 'relative', mt: 2 }}><ResultMark result={leg.result} /></Box>
       </Box>
       <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, py: 1.25, pr: 2, alignItems: 'flex-start' }}>
-        <PersonAvatar person={person} sport={p.sport} size={46} />
+        <PersonAvatar person={person} sport={p.sport} size={36} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1.25, color: 'text.primary' }}>{p.label}</Typography>
+          <Typography sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3, color: 'text.primary' }}>{p.label}</Typography>
           <Caps sx={{ display: 'block', mt: 0.25 }}>{isMe ? 'You' : person.name.split(' ')[0]} · {p.marketName}</Caps>
-          <Typography sx={{ fontSize: 13.5, color: 'text.secondary', mt: 0.25 }}>{p.game} · {fmtTime(p.startsAt)} ET</Typography>
-          {leg.note && <Typography sx={{ fontSize: 13.5, color: 'text.tertiary', mt: 0.25 }}>“{leg.note}”</Typography>}
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{p.game} · {fmtTime(p.startsAt)} ET</Typography>
+          {leg.note && <Typography sx={{ fontSize: 13, color: 'text.tertiary', mt: 0.25 }}>“{leg.note}”</Typography>}
         </Box>
         <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
           {leg.result === 'push' ? (
-            <Typography sx={{ fontSize: 17, fontWeight: 700, color: 'pending.main' }}>Push</Typography>
+            <Typography sx={{ fontSize: 15, fontWeight: 700, color: 'pending.main' }}>Push</Typography>
           ) : closed ? (
             <ClosedPrice value={p.price} />
           ) : (
-            <Typography sx={{ ...NUM, fontSize: 17, fontWeight: 700, color: leg.result === 'lost' ? 'text.disabled' : 'text.primary' }}>{fmtPrice(p.price)}</Typography>
+            <Typography sx={{ ...NUM, fontSize: 15, fontWeight: 700, color: leg.result === 'lost' ? 'text.disabled' : 'text.primary' }}>{fmtPrice(p.price)}</Typography>
           )}
         </Box>
       </Stack>
@@ -104,16 +104,16 @@ export function BetCard({ card, pool, me, personOf, closedIds, defaultOpen = tru
       <Box sx={{ px: 2, pt: 2 }}>
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
           <ParlayBadge legs={card.legs.length} />
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: 'primary.dark' }} noWrap>{fmtDay(card.date)}</Typography>
-          <Typography sx={{ ...NUM, fontSize: 20, fontWeight: 700 }}>{price !== null ? fmtPrice(price) : '—'}</Typography>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, color: 'primary.dark' }} noWrap>{fmtDay(card.date)}</Typography>
+          <Typography sx={{ ...NUM, fontSize: 16, fontWeight: 700 }}>{price !== null ? fmtPrice(price) : '—'}</Typography>
         </Stack>
         <Box sx={{ mt: 1 }}><GroupPill name={pool.name} count={pool.members.length} /></Box>
         <ButtonBase onClick={() => setOpen((x) => !x)} aria-expanded={open} sx={{ display: 'flex', width: '100%', mt: 1.5, gap: 1, alignItems: 'flex-start', textAlign: 'left' }}>
-          <Typography sx={{ flex: 1, fontSize: 15, color: 'text.primary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{description || 'No legs yet'}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 13, color: 'text.primary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{description || 'No legs yet'}</Typography>
           {open ? <KeyboardArrowUpRounded sx={{ color: 'primary.main' }} /> : <KeyboardArrowDownRounded sx={{ color: 'primary.main' }} />}
         </ButtonBase>
         <Stack direction="row" sx={{ alignItems: 'baseline', mt: 1, pb: 1.5 }}>
-          <Typography sx={{ flex: 1, fontSize: 15 }}>{card.status === 'open' ? `Picks still coming in · ${pickers} of ${pool.members.length}` : `${pickers} of ${pool.members.length} picked${card.publishedBy ? ` · locked by ${card.publishedBy === me ? 'you' : personOf(card.publishedBy).name.split(' ')[0]}` : ''}`}</Typography>
+          <Typography sx={{ flex: 1, fontSize: 13 }}>{card.status === 'open' ? `Picks still coming in · ${pickers} of ${pool.members.length}` : `${pickers} of ${pool.members.length} picked${card.publishedBy ? ` · locked by ${card.publishedBy === me ? 'you' : personOf(card.publishedBy).name.split(' ')[0]}` : ''}`}</Typography>
           <Caps sx={{ color: statusColor, fontWeight: status === 'Live' ? 700 : 400 }}>{status}</Caps>
         </Stack>
       </Box>
@@ -126,17 +126,17 @@ export function BetCard({ card, pool, me, personOf, closedIds, defaultOpen = tru
       )}
       <Stack direction="row" sx={{ px: 2, py: 1.5, bgcolor: 'background.subtle', borderTop: 1, borderColor: 'divider', position: 'relative', overflow: 'hidden' }}>
         <Box sx={{ flex: 1 }}>
-          <Typography sx={{ ...NUM, fontSize: 20 }}>{won} of {card.legs.length}{lost ? ` · ${lost} missed` : ''}</Typography>
+          <Typography sx={{ ...NUM, fontSize: 17 }}>{won} of {card.legs.length}{lost ? ` · ${lost} missed` : ''}</Typography>
           <Caps>Legs hit{settled < card.legs.length ? ` · ${card.legs.length - settled} to go` : ''}</Caps>
         </Box>
         <Box sx={{ textAlign: 'right' }}>
-          <Typography sx={{ fontSize: 20, color: outcome === 'won' ? 'win.main' : outcome === 'lost' ? 'loss.main' : 'text.primary' }}>{outcome === 'won' ? 'Hit' : outcome === 'lost' ? 'Missed' : 'Alive'}</Typography>
+          <Typography sx={{ fontSize: 17, color: outcome === 'won' ? 'win.main' : outcome === 'lost' ? 'loss.main' : 'text.primary' }}>{outcome === 'won' ? 'Hit' : outcome === 'lost' ? 'Missed' : 'Alive'}</Typography>
           <Caps>Card</Caps>
         </Box>
       </Stack>
       <Stack direction="row" sx={{ px: 2, py: 1, bgcolor: 'background.panel', justifyContent: 'space-between', gap: 1 }}>
-        <Caps sx={{ fontSize: 11.5 }}>Card: {card.id}</Caps>
-        {card.publishedAt && <Caps sx={{ fontSize: 11.5 }}>Locked: {new Date(card.publishedAt).toLocaleString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(',', '')} ET</Caps>}
+        <Caps sx={{ fontSize: 11 }}>Card: {card.id.slice(0, 8).toUpperCase()}</Caps>
+        {card.publishedAt && <Caps sx={{ fontSize: 11 }}>Locked: {new Date(card.publishedAt).toLocaleString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(',', '')} ET</Caps>}
       </Stack>
     </Box>
   );

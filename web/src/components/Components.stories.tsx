@@ -19,7 +19,7 @@ export default meta;
 const Frame = ({ children, w = 402, tint = false }: { children: React.ReactNode; w?: number; tint?: boolean }) => (
   <Box sx={{ width: w, border: 1, borderColor: 'divider', borderRadius: 3, overflow: 'hidden', bgcolor: tint ? 'background.panel' : 'background.default' }}>{children}</Box>
 );
-const Label = ({ children }: { children: React.ReactNode }) => <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.75, mt: 2.5 }}>{children}</Typography>;
+const Label = ({ children }: { children: React.ReactNode }) => <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.75, mt: 2.5 }}>{children}</Typography>;
 const pool = POOLS[0];
 
 export const Chrome: StoryObj = {

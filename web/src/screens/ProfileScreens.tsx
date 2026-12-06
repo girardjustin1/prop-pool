@@ -86,10 +86,10 @@ export function ProfileScreen(p: ProfileScreenProps) {
             <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>@{p.person.handle}{since ? ` · since ${since}` : ''}</Typography>
           </Box>
         </Stack>
-        {p.person.bio && <Typography sx={{ fontSize: 16, mt: 1.5 }}>{p.person.bio}</Typography>}
+        {p.person.bio && <Typography sx={{ fontSize: 15, mt: 1.5 }}>{p.person.bio}</Typography>}
         {!!p.person.favoriteTeams?.length && (
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1.25 }}>
-            {p.person.favoriteTeams.map((t) => <Box key={t} sx={{ px: 1.25, py: 0.4, borderRadius: 99, bgcolor: 'background.panel', fontSize: 13.5, fontWeight: 600, color: 'navy.main' }}>{t}</Box>)}
+            {p.person.favoriteTeams.map((t) => <Box key={t} sx={{ px: 1.25, py: 0.4, borderRadius: 99, bgcolor: 'background.panel', fontSize: 13, fontWeight: 600, color: 'navy.main' }}>{t}</Box>)}
           </Stack>
         )}
         {p.isMe && (
@@ -103,7 +103,7 @@ export function ProfileScreen(p: ProfileScreenProps) {
       {p.isMe && (
         <Box sx={{ bgcolor: 'background.default', mt: 1.5, borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
           <Row onClick={p.onInbox} end={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>{!!p.unread && <Box sx={{ px: 1, borderRadius: 99, bgcolor: 'primary.main', color: '#fff', fontSize: 13, fontWeight: 700 }}>{p.unread}</Box>}<ChevronRightRounded sx={{ color: 'text.secondary' }} /></Stack>}>
-            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}><NotificationsNoneRounded /><Typography sx={{ fontSize: 16, fontWeight: 600 }}>Inbox</Typography></Stack>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}><NotificationsNoneRounded /><Typography sx={{ fontSize: 15, fontWeight: 600 }}>Inbox</Typography></Stack>
           </Row>
         </Box>
       )}
@@ -122,7 +122,7 @@ export function ProfileScreen(p: ProfileScreenProps) {
           const role = pl.members.find((m) => m.personId === p.person.id)?.role;
           return (
             <Row key={pl.id} onClick={p.onOpenGroup ? () => p.onOpenGroup?.(pl.id) : undefined}>
-              <Typography sx={{ fontSize: 17, fontWeight: 700, color: 'primary.dark' }}>{pl.name}</Typography>
+              <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{pl.name}</Typography>
               <Caps>{role === 'organizer' ? 'Organizer · ' : ''}{r.cardsTotal ? `${r.won}-${r.lost} · ${pct(r.hitRate)} · in ${r.cardsIn} of ${r.cardsTotal}` : 'No cards yet'}</Caps>
             </Row>
           );
@@ -152,11 +152,11 @@ export function ProfileScreen(p: ProfileScreenProps) {
           <SectionTitle>Account</SectionTitle>
           <Box sx={{ bgcolor: 'background.default', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
             <Row end={<Typography sx={{ fontSize: 15, color: 'text.secondary', ...NUM }}>{maskPhone(p.account.phone)}</Typography>}>
-              <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Phone number</Typography>
+              <Typography sx={{ fontSize: 15, fontWeight: 600 }}>Phone number</Typography>
               <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>How you sign in. Private.</Typography>
             </Row>
-            <Row onClick={p.onSignOut} end={<span />}><Typography sx={{ fontSize: 16, fontWeight: 600, color: 'primary.main' }}>Sign out</Typography></Row>
-            <Row onClick={p.onDelete} end={<span />}><Typography sx={{ fontSize: 16, fontWeight: 600, color: 'loss.main' }}>Delete account</Typography></Row>
+            <Row onClick={p.onSignOut} end={<span />}><Typography sx={{ fontSize: 15, fontWeight: 600, color: 'primary.main' }}>Sign out</Typography></Row>
+            <Row onClick={p.onDelete} end={<span />}><Typography sx={{ fontSize: 15, fontWeight: 600, color: 'loss.main' }}>Delete account</Typography></Row>
           </Box>
           <Note>Your phone number is never shown to anyone.</Note>
         </>
@@ -237,7 +237,7 @@ export function ShareSheet(p: ShareSheetProps) {
           <Typography sx={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.14em', color: 'navy.main' }}>{p.pool.code}</Typography>
         </Box>
       )}
-      <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 1.5 }}>Sent from your phone, so Prop Pool never texts anyone or keeps their number.</Typography>
+      <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 1.5 }}>Sent from your phone, so Prop Pool never texts anyone or keeps their number.</Typography>
     </Sheet>
   );
 }

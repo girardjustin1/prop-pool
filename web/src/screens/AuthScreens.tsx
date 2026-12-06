@@ -35,12 +35,12 @@ export function WelcomeScreen({ onContinue, onJoin }: { onContinue?: () => void;
       <Box sx={{ flex: 1 }}>
         <Wordmark size={44} light />
         <Typography sx={{ mt: 5, fontSize: 34, fontWeight: 700, lineHeight: 1.1, color: '#fff' }}>One card.<br />Everyone’s pick.</Typography>
-        <Typography sx={{ mt: 1.5, fontSize: 17, color: 'rgba(255,255,255,0.8)' }}>Each friend adds a pick from FanDuel’s board. The organizer locks the card, and everyone’s picks are logged and graded.</Typography>
+        <Typography sx={{ mt: 1.5, fontSize: 15, color: 'rgba(255,255,255,0.8)' }}>Each friend adds a pick from FanDuel’s board. The organizer locks the card, and everyone’s picks are logged and graded.</Typography>
       </Box>
       <Stack spacing={1}>
-        <Button fullWidth variant="contained" onClick={onContinue} sx={{ minHeight: 52, fontSize: 17 }}>Continue with your phone number</Button>
+        <Button fullWidth variant="contained" onClick={onContinue} sx={{ minHeight: 52, fontSize: 16 }}>Continue with your phone number</Button>
         <Button fullWidth variant="outlined" onClick={onJoin} sx={{ minHeight: 52 }}>I have a group code</Button>
-        <Typography sx={{ textAlign: 'center', pt: 1, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' }}>New or returning, it’s the same: we text you a code. 21+ only. Prop Pool doesn’t take bets or hold money.</Typography>
+        <Typography sx={{ textAlign: 'center', pt: 1, fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>New or returning, it’s the same: we text you a code. 21+ only. Prop Pool doesn’t take bets or hold money.</Typography>
       </Stack>
     </Box>
   );
@@ -59,9 +59,9 @@ export function LoadingScreen({ slowAfterMs = 12000, slow: slowProp, detail }: {
         <Wordmark size={36} light />
         {slow && (
           <>
-            <Typography sx={{ color: 'rgba(255,255,255,0.85)', fontSize: 16, maxWidth: 300 }}>Sign-in is taking longer than usual. Check your connection, or open prop-pool.com in a private tab.</Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, maxWidth: 300 }}>Sign-in is taking longer than usual. Check your connection, or open prop-pool.com in a private tab.</Typography>
             <Button variant="contained" onClick={() => window.location.reload()} sx={{ minHeight: 48, px: 4 }}>Try again</Button>
-            {detail && <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: 12.5, maxWidth: 320, wordBreak: 'break-word' }}>{detail}</Typography>}
+            {detail && <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, maxWidth: 320, wordBreak: 'break-word' }}>{detail}</Typography>}
           </>
         )}
       </Stack>
@@ -75,9 +75,9 @@ export function NoGroupScreen({ name, onCreate, onJoin, onProfile }: { name: str
     <Screen top={<AppHeader title="Prop Pool" right={onProfile ? <ButtonBase onClick={onProfile} sx={{ minHeight: 44, px: 1, color: '#fff', fontWeight: 600 }}>Profile</ButtonBase> : undefined} />}>
       <Box sx={{ px: 2, pt: 4 }}>
         <Typography sx={big}>You’re in, {name.split(' ')[0]}.</Typography>
-        <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 3 }}>Picks happen in a group. Start one and invite your friends, or join theirs with the code they sent you.</Typography>
+        <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 1, mb: 3 }}>Picks happen in a group. Start one and invite your friends, or join theirs with the code they sent you.</Typography>
         <Stack spacing={1}>
-          <Button fullWidth variant="contained" onClick={onCreate} sx={{ minHeight: 52, fontSize: 17 }}>Start a group</Button>
+          <Button fullWidth variant="contained" onClick={onCreate} sx={{ minHeight: 52, fontSize: 16 }}>Start a group</Button>
           <Button fullWidth variant="outlined" onClick={onJoin} sx={{ minHeight: 52 }}>Join with a code</Button>
         </Stack>
       </Box>
@@ -108,12 +108,12 @@ export function PhoneScreen(p: PhoneScreenProps) {
   return (
     <Screen
       top={<AppHeader title="Sign up or log in" onBack={p.onBack} />}
-      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!e164 || p.busy} onClick={() => e164 && p.onSubmit?.(e164)} sx={{ minHeight: 52, fontSize: 17 }}>{p.busy ? 'Sending…' : 'Text me a code'}</Button></ActionBar>}
+      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!e164 || p.busy} onClick={() => e164 && p.onSubmit?.(e164)} sx={{ minHeight: 52, fontSize: 16 }}>{p.busy ? 'Sending…' : 'Text me a code'}</Button></ActionBar>}
     >
       <Box sx={{ px: 2, pt: 3 }}>
         {p.context && <Typography sx={{ fontSize: 15, color: 'primary.dark', fontWeight: 600, mb: 1 }}>{p.context}</Typography>}
         <Typography sx={big}>What’s your number?</Typography>
-        <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 3 }}>We’ll text you a code. No passwords, ever.</Typography>
+        <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 1, mb: 3 }}>We’ll text you a code. No passwords, ever.</Typography>
         <Stack direction="row" spacing={1}>
           <Box sx={{ ...field, width: 76, flexShrink: 0, display: 'grid', placeItems: 'center', bgcolor: 'background.subtle' }}>🇺🇸 +1</Box>
           <InputBase
@@ -164,8 +164,8 @@ export function CodeScreen(p: CodeScreenProps) {
     <Screen top={<AppHeader title="Enter the code" onBack={p.onBack} />}>
       <Box sx={{ px: 2, pt: 3 }}>
         <Typography sx={big}>Check your texts</Typography>
-        <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 3 }}>
-          We sent a 6-digit code to {formatPhoneInput(p.phone.replace(/^\+1/, ''))}. <ButtonBase onClick={p.onBack} sx={{ color: 'primary.main', fontSize: 16, fontWeight: 600, verticalAlign: 'baseline' }}>Edit</ButtonBase>
+        <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 1, mb: 3 }}>
+          We sent a 6-digit code to {formatPhoneInput(p.phone.replace(/^\+1/, ''))}. <ButtonBase onClick={p.onBack} sx={{ color: 'primary.main', fontSize: 15, fontWeight: 600, verticalAlign: 'baseline' }}>Edit</ButtonBase>
         </Typography>
         <Box sx={{ position: 'relative' }}>
           <Stack direction="row" spacing={1} aria-hidden>
@@ -188,7 +188,7 @@ export function CodeScreen(p: CodeScreenProps) {
         <Box sx={{ mt: 2.5 }}>
           {p.resendIn && p.resendIn > 0
             ? <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>Resend code in 0:{String(p.resendIn).padStart(2, '0')}</Typography>
-            : <ButtonBase onClick={p.onResend} sx={{ minHeight: 44, fontSize: 16, fontWeight: 600, color: 'primary.main' }}>Text me a new code</ButtonBase>}
+            : <ButtonBase onClick={p.onResend} sx={{ minHeight: 44, fontSize: 15, fontWeight: 600, color: 'primary.main' }}>Text me a new code</ButtonBase>}
         </Box>
       </Box>
       {(p.note ?? 'Prototype: any 6 digits works. Sample friends sign in with (617) 555-0101 to 0107.') && <Note>{p.note ?? 'Prototype: any 6 digits works. Sample friends sign in with (617) 555-0101 to 0107.'}</Note>}
@@ -266,7 +266,7 @@ export function ProfileFields({ draft, set, takenHandles }: { draft: ProfileDraf
       <InputBase
         value={draft.handle}
         onChange={(e) => set({ handle: e.target.value.replace(/^@/, '').replace(/\s/g, '') })}
-        startAdornment={<Typography sx={{ fontSize: 18, color: 'text.secondary', mr: 0.25 }}>@</Typography>}
+        startAdornment={<Typography sx={{ fontSize: 17, color: 'text.secondary', mr: 0.25 }}>@</Typography>}
         inputProps={{ 'aria-label': 'Handle', autoCapitalize: 'none', autoCorrect: 'off', maxLength: 20 }}
         sx={{ ...field, fontSize: 18, borderColor: handleError ? 'loss.main' : 'divider' }}
       />
@@ -309,7 +309,7 @@ export function SetupScreen(p: SetupScreenProps) {
       }
       bottom={
         <ActionBar>
-          <Button fullWidth variant="contained" disabled={!ok} onClick={next} sx={{ minHeight: 52, fontSize: 17 }}>{p.step === STEPS.length - 1 ? 'Finish' : 'Continue'}</Button>
+          <Button fullWidth variant="contained" disabled={!ok} onClick={next} sx={{ minHeight: 52, fontSize: 16 }}>{p.step === STEPS.length - 1 ? 'Finish' : 'Continue'}</Button>
         </ActionBar>
       }
     >
@@ -317,14 +317,14 @@ export function SetupScreen(p: SetupScreenProps) {
         {p.step === 0 && (
           <>
             <Typography sx={big}>Who are you?</Typography>
-            <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1 }}>Your groups see your name, photo and handle next to every pick.</Typography>
+            <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 1 }}>Your groups see your name, photo and handle next to every pick.</Typography>
             <ProfileFields draft={d} set={set} takenHandles={p.takenHandles} />
           </>
         )}
         {p.step === 1 && (
           <>
             <Typography sx={big}>Stay in the loop</Typography>
-            <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 1 }}>We’ll only ping you about your groups. Change these any time in your profile.</Typography>
+            <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 1, mb: 1 }}>We’ll only ping you about your groups. Change these any time in your profile.</Typography>
             <NotifyToggles value={d.notify} onChange={(notify) => set({ notify })} />
           </>
         )}
@@ -346,8 +346,8 @@ export function NotifyToggles({ value, onChange }: { value: NotifySettings; onCh
       {(Object.keys(NOTIFY_LABEL) as (keyof NotifySettings)[]).map((k) => (
         <Stack key={k} direction="row" sx={{ alignItems: 'center', py: 1.25, borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
           <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{NOTIFY_LABEL[k][0]}</Typography>
-            <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{NOTIFY_LABEL[k][1]}</Typography>
+            <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{NOTIFY_LABEL[k][0]}</Typography>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{NOTIFY_LABEL[k][1]}</Typography>
           </Box>
           <Switch checked={value[k]} onChange={(e) => onChange({ ...value, [k]: e.target.checked })} slotProps={{ input: { 'aria-label': NOTIFY_LABEL[k][0] } }} />
         </Stack>
@@ -389,7 +389,7 @@ export function InviteLandingScreen(p: InviteLandingProps) {
     <Screen
       bottom={
         <ActionBar>
-          <Button fullWidth variant="contained" onClick={p.onJoin} sx={{ minHeight: 52, fontSize: 17 }}>
+          <Button fullWidth variant="contained" onClick={p.onJoin} sx={{ minHeight: 52, fontSize: 16 }}>
             {p.alreadyMember ? `Open ${p.pool.name}` : p.signedIn ? `Join ${p.pool.name}` : 'Join with your phone number'}
           </Button>
           {!p.signedIn && <Button fullWidth onClick={p.onLogIn} sx={{ mt: 0.5 }}>I already have an account</Button>}
@@ -401,7 +401,7 @@ export function InviteLandingScreen(p: InviteLandingProps) {
         {p.inviter && (
           <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 3 }}>
             <PersonAvatar person={p.inviter} size={40} />
-            <Typography sx={{ fontSize: 16, color: 'rgba(255,255,255,0.85)' }}>{p.inviter.name.split(' ')[0]} invited you to</Typography>
+            <Typography sx={{ fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>{p.inviter.name.split(' ')[0]} invited you to</Typography>
           </Stack>
         )}
         <Typography sx={{ fontSize: 34, fontWeight: 700, color: '#fff', mt: 1, lineHeight: 1.1 }}>{p.pool.name}</Typography>
@@ -412,13 +412,13 @@ export function InviteLandingScreen(p: InviteLandingProps) {
       </Box>
       {card && (
         <Box sx={{ mx: 1, mt: 1.5, p: 2, borderRadius: 4, border: 1, borderColor: 'divider', bgcolor: 'background.subtle' }}>
-          <Typography sx={{ fontSize: 17, fontWeight: 700 }}>Today’s card</Typography>
+          <Typography sx={{ fontSize: 16, fontWeight: 700 }}>Today’s card</Typography>
           <Typography sx={{ fontSize: 15, color: 'text.secondary', mt: 0.25 }}>{card.legs.length} picks from {picked} of {p.pool.members.length}{price !== null ? ` · ${fmtPrice(price)} if it all hits` : ''}</Typography>
           <Typography sx={{ fontSize: 15, mt: 1 }}>{card.status === 'open' ? 'Still open: add your pick when you join.' : 'Locked for today. You’re in from the next card.'}</Typography>
         </Box>
       )}
       <Box sx={{ px: 2, pt: 2 }}>
-        <Typography sx={{ fontSize: 17, fontWeight: 700, mb: 0.5 }}>How it works</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 700, mb: 0.5 }}>How it works</Typography>
         {['Everyone adds a pick from FanDuel’s board.', 'Every pick is graded, and the group keeps score: who hits, who shows up.', ...describeRules(p.pool.rules)].map((l) => (
           <Stack key={l} direction="row" spacing={1} sx={{ alignItems: 'flex-start', py: 0.4 }}>
             <CheckRounded sx={{ fontSize: 18, color: 'win.main', mt: '2px' }} />
@@ -437,7 +437,7 @@ export function CardLandingScreen({ card, pool, personOf, inviter, onJoin }: { c
     <Screen
       tint
       top={<AppHeader title={pool.name} subtitle={inviter ? `Shared by ${inviter.name.split(' ')[0]}` : 'Shared card'} />}
-      bottom={<ActionBar><Button fullWidth variant="contained" onClick={onJoin} sx={{ minHeight: 52, fontSize: 17 }}>{card.status === 'open' ? 'Join to add your pick' : `Join ${pool.name}`}</Button></ActionBar>}
+      bottom={<ActionBar><Button fullWidth variant="contained" onClick={onJoin} sx={{ minHeight: 52, fontSize: 16 }}>{card.status === 'open' ? 'Join to add your pick' : `Join ${pool.name}`}</Button></ActionBar>}
     >
       <BetCard card={card} pool={pool} me="" personOf={personOf} />
       <Note>Sign up with just your phone number. 21+ only.</Note>

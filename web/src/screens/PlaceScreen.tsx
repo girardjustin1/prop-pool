@@ -122,8 +122,8 @@ export function PlaceScreen(p: PlaceScreenProps) {
               {legs.map((l) => (
                 <Stack key={l.id} direction="row" spacing={1.5} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{l.pick.label}</Typography>
-                    <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{sportShort(l.pick.sport)} · {l.pick.marketName} · {p.personOf(l.personId).name.split(' ')[0]}’s pick</Typography>
+                    <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{l.pick.label}</Typography>
+                    <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{sportShort(l.pick.sport)} · {l.pick.marketName} · {p.personOf(l.personId).name.split(' ')[0]}’s pick</Typography>
                   </Box>
                   {closed(l.pick.selectionId) ? <ClosedPrice value={l.pick.price} /> : <Price value={l.pick.price} />}
                 </Stack>

@@ -89,18 +89,41 @@ export const TOKENS = {
 
 const t = TOKENS;
 
+/**
+ * Text sizes, after FanDuel's iOS app (measured 12-06 from its My Bets and board screenshots at 402pt:
+ * leg titles 15 bold, section headings 17 bold, spaced capitals ~12). Text uses these steps only; a
+ * test (theme/type.test.ts) refuses half sizes like 13.5. Bigger sizes are for the navy header (21),
+ * stat numbers, onboarding and icons.
+ */
+export const TYPE = {
+  /** Spaced capitals (Caps): column heads, "PICKER · MARKET", stat labels. Tab-bar labels, footnotes, timestamps. */
+  caps: 12,
+  /** Secondary lines: matchup · kickoff, asides, notes. */
+  small: 13,
+  /** Chips and filter pills. */
+  chip: 14,
+  /** Rows, team names, paragraphs, buttons in rows; a leg's bet in bold. */
+  body: 15,
+  /** Item titles in bold: a card, a person, a price on a card; big buttons. */
+  title: 16,
+  /** Section headings and sheet titles. */
+  section: 17,
+  /** The navy header's title. */
+  screen: 21,
+} as const;
+
 const base = createTheme({
   shape: { borderRadius: 6 }, // FanDuel-tight corners (was 8)
   typography: {
     fontFamily: SYSTEM,
     h4: { fontWeight: 700, letterSpacing: '-0.01em' },
     h5: { fontWeight: 700, letterSpacing: '-0.01em' },
-    h6: { fontWeight: 600, fontSize: 18 },
-    subtitle1: { fontWeight: 600, fontSize: 17 },
+    h6: { fontWeight: 700, fontSize: 17 },
+    subtitle1: { fontWeight: 600, fontSize: 16 },
     subtitle2: { fontWeight: 600, fontSize: 15 },
     body1: { fontSize: 15, lineHeight: 1.4 },
-    body2: { fontSize: 14, lineHeight: 1.4 },
-    caption: { fontSize: 12.5 },
+    body2: { fontSize: 13, lineHeight: 1.4 },
+    caption: { fontSize: 12 },
     mono: { fontFamily: SYSTEM, fontVariantNumeric: 'tabular-nums', fontWeight: 600 },
   },
   palette: {
@@ -129,7 +152,7 @@ export const lightTheme = createTheme(base, {
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 600, fontSize: 15.5, borderRadius: 6, minHeight: 44 },
+        root: { textTransform: 'none', fontWeight: 600, fontSize: 15, borderRadius: 6, minHeight: 44 },
         // Untitled UI's "secondary" button, as Courtview uses it: white, grey border, dark text.
         outlined: { borderColor: t.border, color: t.text, backgroundColor: '#fff', '&:hover': { backgroundColor: t.subtle, borderColor: t.border } },
       },

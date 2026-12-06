@@ -134,13 +134,13 @@ export function CardScreen(p: CardScreenProps) {
     action = (
       <>
         {open && left > 0
-          ? <Stack direction="row" spacing={1}><Button variant="outlined" onClick={p.onAdd} sx={{ flex: 1, minHeight: 52 }}>Add your pick</Button><Button variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ flex: 1, minHeight: 52, fontSize: 17 }}>Lock card</Button></Stack>
-          : <Button fullWidth variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ minHeight: 52, fontSize: 17 }}>Lock card</Button>}
+          ? <Stack direction="row" spacing={1}><Button variant="outlined" onClick={p.onAdd} sx={{ flex: 1, minHeight: 52 }}>Add your pick</Button><Button variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ flex: 1, minHeight: 52, fontSize: 16 }}>Lock card</Button></Stack>
+          : <Button fullWidth variant="contained" disabled={!publishCheck.ok} onClick={() => setPublishOpen(true)} sx={{ minHeight: 52, fontSize: 16 }}>Lock card</Button>}
         {!publishCheck.ok && <Typography sx={{ fontSize: 13, color: 'text.secondary', textAlign: 'center', pt: 0.75 }}>{publishCheck.reason}</Typography>}
       </>
     );
   } else if (open && left > 0) {
-    action = <Button fullWidth variant="contained" onClick={p.onAdd} sx={{ minHeight: 52, fontSize: 17 }}>Add your pick</Button>;
+    action = <Button fullWidth variant="contained" onClick={p.onAdd} sx={{ minHeight: 52, fontSize: 16 }}>Add your pick</Button>;
   } else {
     action = <Button fullWidth variant="outlined" disabled sx={{ minHeight: 52 }}>{open ? (waitingNames.length ? `Waiting on ${waitingNames.slice(0, 2).join(' and ')}${waitingNames.length > 2 ? ` +${waitingNames.length - 2}` : ''}` : 'Waiting for an organizer to lock it') : 'Waiting for an organizer to lock it'}</Button>;
   }
@@ -148,7 +148,7 @@ export function CardScreen(p: CardScreenProps) {
   return (
     <Screen top={header} bottom={<TabBottom tab="card" pool={pool} card={card} chrome={p} personOf={personOf} above={<ActionBar>{action}</ActionBar>} />}>
       <Box sx={{ px: 2, pt: 2 }}>
-        <Typography sx={{ fontSize: 15.5 }}>
+        <Typography sx={{ fontSize: 15 }}>
           From <Box component="span" sx={{ color: 'primary.dark', fontWeight: 600 }}>FanDuel</Box> · {r.legsPerMember} pick{r.legsPerMember === 1 ? '' : 's'} each · up to {r.maxLegs} legs
         </Typography>
         <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
@@ -235,12 +235,12 @@ export function CardScreen(p: CardScreenProps) {
         title={`Delete ${many ? cardName(card) : 'today’s card'}?`}
         footer={
           <Stack spacing={1}>
-            <Button fullWidth variant="contained" color="loss" onClick={() => { setDeleteOpen(false); p.onDeleteCard?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Delete card</Button>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setDeleteOpen(false); p.onDeleteCard?.(); }} sx={{ minHeight: 52, fontSize: 16 }}>Delete card</Button>
             <Button fullWidth onClick={() => setDeleteOpen(false)} sx={{ minHeight: 44 }}>Keep it</Button>
           </Stack>
         }
       >
-        <Typography sx={{ fontSize: 16, mb: 1.5 }}>
+        <Typography sx={{ fontSize: 15, mb: 1.5 }}>
           {card.legs.length
             ? `Its ${card.legs.length} pick${card.legs.length === 1 ? '' : 's'} from ${new Set(card.legs.map((l) => l.personId)).size} of you go with it, and it won’t count on anyone’s record.`
             : 'Nobody has picked on it yet. It won’t count on anyone’s record.'}
@@ -252,13 +252,13 @@ export function CardScreen(p: CardScreenProps) {
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
         title="Lock this card?"
-        footer={<Button fullWidth variant="contained" onClick={() => { setPublishOpen(false); p.onPublish?.(); }} sx={{ minHeight: 52, fontSize: 17 }}>Lock {many ? cardName(card) : `${pool.name}’s card`}</Button>}
+        footer={<Button fullWidth variant="contained" onClick={() => { setPublishOpen(false); p.onPublish?.(); }} sx={{ minHeight: 52, fontSize: 16 }}>Lock {many ? cardName(card) : `${pool.name}’s card`}</Button>}
       >
-        <Typography sx={{ fontSize: 16, mb: 1.5 }}>
+        <Typography sx={{ fontSize: 15, mb: 1.5 }}>
           {card.legs.length} legs at {price !== null ? fmtPrice(price) : '—'} (prices multiplied). The picks are logged to everyone’s record and can’t change after this. Everyone in {pool.name} gets a notification.
         </Typography>
         {waitingNames.length > 0 && (
-          <Typography sx={{ fontSize: 16, mb: 1.5, fontWeight: 600, color: 'pending.main' }}>
+          <Typography sx={{ fontSize: 15, mb: 1.5, fontWeight: 600, color: 'pending.main' }}>
             {waitingNames.join(', ')} {waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} added a pick. It counts as a missed card for them.
           </Typography>
         )}

@@ -53,7 +53,7 @@ export function BetsScreen(p: BetsScreenProps) {
           <Stack sx={{ alignItems: 'center', textAlign: 'center', px: 4, py: 10 }}>
             <StyleOutlined sx={{ fontSize: 96, color: TOKENS.border }} />
             <Typography sx={{ mt: 2, fontSize: 22, fontWeight: 700, color: 'navy.main' }}>No open cards</Typography>
-            <Typography sx={{ mt: 0.5, fontSize: 16 }}>Add a pick to today’s card and it will show here</Typography>
+            <Typography sx={{ mt: 0.5, fontSize: 15 }}>Add a pick to today’s card and it will show here</Typography>
           </Stack>
         )
       ) : (
@@ -86,7 +86,7 @@ function Tile({ value, label, color }: { value: string; label: string; color?: s
   return (
     <Box sx={{ flex: 1, textAlign: 'center', py: 1.75 }}>
       <Typography sx={{ ...NUM, fontSize: 26, fontWeight: 700, color: color ?? 'text.primary', lineHeight: 1.1 }}>{value}</Typography>
-      <Caps sx={{ fontSize: 11.5 }}>{label}</Caps>
+      <Caps sx={{ fontSize: 12 }}>{label}</Caps>
     </Box>
   );
 }
@@ -132,11 +132,11 @@ export function RecordScreen(p: RecordScreenProps) {
                 <Typography sx={{ ...NUM, width: 18, fontSize: 15, color: 'text.secondary' }}>{i + 1}</Typography>
                 <PersonAvatar person={p.personOf(r.personId)} size={42} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontSize: 17, fontWeight: 700, color: 'primary.dark' }}>{name(r.personId)}</Typography>
+                  <Typography noWrap sx={{ fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{name(r.personId)}</Typography>
                   <Caps>{r.won}-{r.lost}{r.push ? `-${r.push}` : ''}{r.streak ? ` · ${r.streak.kind === 'won' ? 'W' : 'L'}${r.streak.n}` : ''}{r.sunk ? ` · sank ${r.sunk}` : ''}</Caps>
                 </Box>
                 <Stack sx={{ alignItems: 'flex-end', gap: 0.5 }}>
-                  <Typography sx={{ ...NUM, fontSize: 20, fontWeight: 700, color: r.hitRate === null ? 'text.disabled' : r.hitRate >= 0.75 ? 'win.main' : r.hitRate < 0.5 ? 'loss.main' : 'text.primary' }}>{pct(r.hitRate)}</Typography>
+                  <Typography sx={{ ...NUM, fontSize: 17, fontWeight: 700, color: r.hitRate === null ? 'text.disabled' : r.hitRate >= 0.75 ? 'win.main' : r.hitRate < 0.5 ? 'loss.main' : 'text.primary' }}>{pct(r.hitRate)}</Typography>
                   <LastFive last={r.last} />
                 </Stack>
               </ButtonBase>
@@ -153,7 +153,7 @@ export function RecordScreen(p: RecordScreenProps) {
                 <PersonAvatar person={p.personOf(r.personId)} size={42} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" sx={{ alignItems: 'baseline' }}>
-                    <Typography noWrap sx={{ flex: 1, fontSize: 17, fontWeight: 700, color: 'primary.dark' }}>{name(r.personId)}</Typography>
+                    <Typography noWrap sx={{ flex: 1, fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{name(r.personId)}</Typography>
                     <Typography sx={{ ...NUM, fontSize: 15, fontWeight: 700 }}>{r.cardsIn} of {r.cardsTotal}</Typography>
                   </Stack>
                   <Box sx={{ mt: 0.75, height: 6, borderRadius: 3, bgcolor: 'background.panel', overflow: 'hidden' }}>
@@ -202,7 +202,7 @@ export function MemberScreen(p: MemberScreenProps) {
         return (
           <Box key={c.id} sx={{ bgcolor: 'background.default', borderTop: 1, borderBottom: 1, borderColor: 'divider', mt: 1.5 }}>
             <Stack direction="row" sx={{ px: 2, pt: 1.5, pb: legs.length ? 0 : 1.5, alignItems: 'baseline' }}>
-              <Typography sx={{ flex: 1, fontSize: 17, fontWeight: 700, color: 'primary.dark' }}>{fmtDay(c.date)}</Typography>
+              <Typography sx={{ flex: 1, fontSize: 16, fontWeight: 700, color: 'primary.dark' }}>{fmtDay(c.date)}</Typography>
               <Caps sx={{ color: outcome === 'won' ? 'win.main' : outcome === 'lost' ? 'loss.main' : 'text.secondary' }}>{outcome === 'won' ? 'Card cashed' : outcome === 'lost' ? 'Card lost' : 'In play'}</Caps>
             </Stack>
             {legs.length
