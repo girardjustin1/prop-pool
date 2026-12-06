@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Card, Person, Pool } from '../domain/types';
 import { fmtPrice } from '../domain/odds';
 import { cardName } from '../domain/rules';
-import { BottomNav, CardDock, HeaderAvatar, HeaderPill, type NavKey } from '../components/chrome';
+import { AboveTabBar, BottomNav, CardDock, HeaderAvatar, HeaderPill, type NavKey } from '../components/chrome';
 import { AvatarStack, cardNumbers } from '../components/bets';
 
 export interface TabChrome {
@@ -37,7 +37,7 @@ export function TabBottom({ tab, pool, card, chrome, personOf, above }: { tab: N
   const showDock = tab !== 'card' && !chrome.noCardToday && (card.status === 'open' || card.status === 'locked');
   return (
     <>
-      {above}
+      <AboveTabBar.Provider value>{above}</AboveTabBar.Provider>
       {showDock && (
         <CardDock
           legs={card.legs.length}

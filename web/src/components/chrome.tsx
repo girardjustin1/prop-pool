@@ -306,7 +306,11 @@ export function Sheet({ open, onClose, title, children, footer, full = false }: 
 }
 
 /** A pinned bar for a screen's main action (Uber Eats' "Go to checkout"). */
+/** Set by the tab screens around what sits just above the tab bar (the tab bar keeps clear of the home indicator). */
+export const AboveTabBar = createContext(false);
+
 export function ActionBar({ children }: { children: ReactNode }) {
-  // Clear of the iPhone's home indicator, like the tab bar.
-  return <Box sx={{ px: 2, pt: 1.25, pb: 'max(10px, calc(env(safe-area-inset-bottom, 0px) + 6px))', borderTop: 1, borderColor: 'divider', bgcolor: 'background.default' }}>{children}</Box>;
+  // Above the tab bar: the same space above and below the button. At the bottom of a screen: clear of the iPhone's home indicator.
+  const aboveTabs = useContext(AboveTabBar);
+  return <Box sx={{ px: 2, pt: 1.25, pb: aboveTabs ? 1.25 : 'max(10px, calc(env(safe-area-inset-bottom, 0px) + 6px))', borderTop: 1, borderColor: 'divider', bgcolor: 'background.default' }}>{children}</Box>;
 }
