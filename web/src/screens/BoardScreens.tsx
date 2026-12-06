@@ -20,9 +20,9 @@ import { parseQuery, runSearch, suggest, type Hit } from '../domain/search';
 import { canAdd, pickOf, slotsLeft, type Check } from '../domain/rules';
 import { fmtPrice, parlayAmerican } from '../domain/odds';
 import { fmtKickoff, fmtTime } from '../domain/format';
-import { AppHeader, Caps, Note, Pills, Screen, SectionTitle, Sheet, UnderlineTabs } from '../components/chrome';
+import { AppHeader, Caps, Note, Pills, Screen, Sheet, UnderlineTabs } from '../components/chrome';
 import { PriceButton, sportShort } from '../components/bets';
-import { ColumnHeads, FeaturedPlayers, GameLines, PropLines, featuredPlayers } from '../components/board';
+import { ColumnHeads, GameLines, PropLines, featuredPlayers } from '../components/board';
 import { MarketBlock } from '../components/markets';
 import { FanDuelResults, SuggestionList } from '../components/searchResults';
 import { Logo } from '../components/Logo';
@@ -95,9 +95,8 @@ export function BoardScreen(p: BoardScreenProps) {
       } />}
       bottom={<TabBottom tab="board" pool={p.pool} card={p.card} chrome={p} personOf={p.personOf} />}
     >
-      <SectionTitle aside={rulesLine(p)}>Featured players</SectionTitle>
-      <FeaturedPlayers players={featuredPlayers(games)} onPick={(name) => p.onSearch?.(name)} />
-      <Box sx={{ height: 10, bgcolor: 'background.panel' }} />
+      {/* Featured players removed (owner, 12-05): the board opens on the markets. */}
+      <Typography sx={{ px: 2, pt: 1.5, fontSize: 14, color: 'text.secondary' }}>{rulesLine(p)}</Typography>
       <Pills label="Markets" value={view} onChange={setView} options={[{ key: 'games', label: 'Games' }, { key: 'props', label: 'Player props' }, { key: 'scorers', label: 'TDs & goals' }]} />
       {view === 'games' && (
         <>
