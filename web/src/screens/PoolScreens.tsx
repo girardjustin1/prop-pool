@@ -55,7 +55,7 @@ export function PoolScreen(p: PoolScreenProps) {
   const members = [...p.pool.members].sort((a, b) => (a.role === b.role ? 0 : a.role === 'organizer' ? -1 : 1));
   return (
     <Screen top={<AppHeader title="Group" right={<HeaderRight pool={p.pool} me={p.personOf(p.me)} chrome={p} />} />} bottom={<TabBottom tab="group" pool={p.pool} card={p.today} chrome={p} personOf={p.personOf} />}>
-      <SectionTitle aside={`${p.pool.members.length} friends · code ${p.pool.code}`}>{p.pool.name}</SectionTitle>
+      <SectionTitle aside={`${p.pool.members.length} ${p.pool.members.length === 1 ? 'friend' : 'friends'} · code ${p.pool.code}`}>{p.pool.name}</SectionTitle>
       {/* Instacart's family row: everyone, their role, then "+ Add member". */}
       <Stack direction="row" spacing={1} sx={{ px: 1.5, pb: 1, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
         {members.map((m) => (
@@ -240,7 +240,7 @@ export function PoolSwitcherSheet({ open, pools, current, me, onPick, onCreate, 
           <Logo size={36} />
           <Box sx={{ flex: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 700 }}>{pl.name}</Typography>
-            <Typography variant="caption" color="text.secondary">{pl.members.length} friends · {roleOf(pl, me) === 'organizer' ? 'Organizer' : 'Member'}</Typography>
+            <Typography variant="caption" color="text.secondary">{pl.members.length} {pl.members.length === 1 ? 'friend' : 'friends'} · {roleOf(pl, me) === 'organizer' ? 'Organizer' : 'Member'}</Typography>
           </Box>
           {pl.id === current && <CheckRounded color="primary" />}
         </ButtonBase>
@@ -282,7 +282,7 @@ export function JoinScreen(p: JoinScreenProps) {
             <Logo size={40} />
             <Box sx={{ flex: 1 }}>
               <Typography variant="subtitle1">{p.pool.name}</Typography>
-              <Typography variant="caption" color="text.secondary">{p.pool.members.length} friends</Typography>
+              <Typography variant="caption" color="text.secondary">{p.pool.members.length} {p.pool.members.length === 1 ? 'friend' : 'friends'}</Typography>
             </Box>
             <AvatarStack people={p.pool.members.map((m) => p.personOf(m.personId))} max={3} />
           </Stack>

@@ -170,9 +170,11 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
     if (/iPhone|iPad|Android/i.test(navigator.userAgent)) window.location.href = `sms:&body=${encodeURIComponent(body)}`;
     else { copy(body); setToast('Message copied (Messages opens on a phone)'); }
   };
+  // The message already holds the link: hand the share sheet that one text only, or Messages shows two link previews.
   const nativeShare = (text: string, url: string) => {
-    if (navigator.share) navigator.share({ text, url }).catch(() => {});
-    else copy(`${text}`);
+    const body = text.includes(url) ? text : `${text} ${url}`;
+    if (navigator.share) navigator.share({ text: body }).catch(() => {});
+    else copy(body);
   };
 
   // A game that has dropped off the board (started, or FanDuel took it down) just closes.

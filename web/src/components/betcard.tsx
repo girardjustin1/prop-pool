@@ -38,7 +38,7 @@ export function GroupPill({ name, count }: { name: string; count: number }) {
         <GroupsRounded sx={{ fontSize: 17 }} />
         <Caps sx={{ color: '#fff', fontSize: 12.5 }}>{name}</Caps>
       </Stack>
-      <Stack sx={{ justifyContent: 'center', px: 1 }}><Caps sx={{ color: 'text.primary', fontSize: 12.5 }}>{count} friends</Caps></Stack>
+      <Stack sx={{ justifyContent: 'center', px: 1 }}><Caps sx={{ color: 'text.primary', fontSize: 12.5 }}>{count} {count === 1 ? 'friend' : 'friends'}</Caps></Stack>
     </Stack>
   );
 }
