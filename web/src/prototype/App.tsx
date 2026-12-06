@@ -8,6 +8,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import Fab from '@mui/material/Fab';
+import GlobalStyles from '@mui/material/GlobalStyles';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Snackbar from '@mui/material/Snackbar';
@@ -416,7 +417,9 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
     );
   }
   return (
-    <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', position: 'relative', pt: 'env(safe-area-inset-top)', bgcolor: 'navy.main' /* behind the phone's status bar */ }}>
+    <Box sx={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', pt: 'env(safe-area-inset-top)', bgcolor: 'navy.main' /* behind the phone's status bar */ }}>
+      {/* Pinned to the screen like an app: the page never scrolls or bounces; only each screen's middle scrolls. */}
+      <GlobalStyles styles={{ 'html, body': { height: '100%', overflow: 'hidden', overscrollBehavior: 'none' }, body: { position: 'fixed', inset: 0 } }} />
       {screen}
       {overlays}
       {store.demo && <Fab size="small" aria-label="Prototype controls" onClick={() => setPanel(true)} sx={{ position: 'fixed', left: 8, top: 'calc(env(safe-area-inset-top) + 76px)', opacity: 0.6, width: 36, height: 36, minHeight: 36 }}><SettingsRounded /></Fab>}
