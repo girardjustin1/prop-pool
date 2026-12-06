@@ -26,9 +26,9 @@ import { AddPickSheet, BoardScreen, GameScreen, SearchSheet, type Picked } from 
 import { BetsScreen, MemberScreen, RecordScreen } from '../screens/BetsRecord';
 import { PlaceScreen } from '../screens/PlaceScreen';
 import { InboxScreen, JoinScreen, MemberSheet, PoolScreen, PoolSwitcherSheet, RulesScreen } from '../screens/PoolScreens';
-import { CardLandingScreen, CodeScreen, InviteLandingScreen, PhoneScreen, SetupScreen, WelcomeScreen, emptyDraft, type ProfileDraft } from '../screens/AuthScreens';
+import { CardLandingScreen, CodeScreen, InviteLandingScreen, LoadingScreen, NoGroupScreen, PhoneScreen, SetupScreen, WelcomeScreen, emptyDraft, type ProfileDraft } from '../screens/AuthScreens';
 import { EditProfileScreen, ProfileScreen, ShareSheet } from '../screens/ProfileScreens';
-import { useProtoStore, type Preset, type ProtoStore } from './store';
+import { useProtoStore, type AppStore, type Preset } from './store';
 
 type Route =
   | { kind: 'game'; gameId: string }
@@ -54,7 +54,7 @@ const PRESETS: [Preset, string][] = [
   ['published', 'Locked'], ['live', 'Live, 3 hit so far'], ['won', 'Settled: hit'], ['lost', 'Settled: missed'],
 ];
 
-function Panel({ store, onInviteDemo }: { store: ProtoStore; onInviteDemo: () => void }) {
+function Panel({ store, onInviteDemo }: { store: AppStore; onInviteDemo: () => void }) {
   const { s, pool, actions, live, devices } = store;
   return (
     <Stack spacing={1.5} sx={{ width: 280, p: 2.5, borderRadius: 4, bgcolor: '#fff', border: 1, borderColor: 'divider' }}>
@@ -90,8 +90,17 @@ function Panel({ store, onInviteDemo }: { store: ProtoStore; onInviteDemo: () =>
   );
 }
 
-export function App({ framed: framedProp }: { framed?: boolean }) {
+/** The sample prototype: made-up friends on this Mac's dev server, with the control panel. */
+export function PrototypeApp(props: { framed?: boolean }) {
   const store = useProtoStore();
+  return <App {...props} store={store} />;
+}
+
+/**
+ * Every screen, wired to a store: the prototype's (sample friends, demo clock) or the real app's
+ * (Clerk + Supabase, src/live). The screens can't tell the difference.
+ */
+export function App({ framed: framedProp, store }: { framed?: boolean; store: AppStore }) {
   const { s, pool, card, actions, live, message, personOf, account } = store;
   const wide = useMediaQuery('(min-width: 700px)');
   const framed = framedProp ?? wide;
@@ -115,10 +124,13 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   const [code, setCode] = useState('');
   const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
   const [setupStep, setSetupStep] = useState(0);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   // A shared link opened on this device (#/j/CODE?from=handle or #/c/CARD?from=handle).
   const [link, setLink] = useState<LinkTarget | null>(() => parseLink(window.location.hash));
 
   useEffect(() => setStack([]), [s.poolId]);
+  useEffect(() => { if (store.needsProfile && auth !== 'setup') { setDraft(emptyDraft()); setSetupStep(0); setAuth('setup'); } }, [store.needsProfile, auth]);
   useEffect(() => { if (message) setToast(message.text); }, [message]);
   useEffect(() => {
     const on = () => setLink(parseLink(window.location.hash));
@@ -141,10 +153,9 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   const history = s.history[pool.id] ?? [];
   const settled = settledOf(pool.id);
   const taken = s.people.map((p) => p.handle).filter((h) => h !== me.handle);
-  const teams = [...new Set(GAMES.flatMap((g) => [g.away.name, g.home.name]))].sort();
-  const linkPool = link?.kind === 'join' ? s.pools.find((p) => p.code === link.code) ?? null : link?.kind === 'card' ? s.pools.find((p) => s.cards[p.id]?.id === link.cardId) ?? null : null;
+  const linkPool = link?.kind === 'join' ? store.findPool(link.code) ?? null : link?.kind === 'card' ? s.pools.find((p) => s.cards[p.id]?.id === link.cardId) ?? null : null;
   const linkInviter = link?.from ? s.people.find((p) => p.handle === link.from) : undefined;
-  const startPhone = () => { setPhoneInput(''); setCode(''); setAuth('phone'); };
+  const startPhone = () => { setPhoneInput(''); setCode(''); setAuthError(null); setAuth('phone'); };
   const joinLinkedPool = () => {
     if (!linkPool) return;
     actions.joinPool(linkPool.id);
@@ -163,10 +174,31 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   };
 
   let screen: React.ReactNode;
-  if (!s.signedIn) {
+  if (!store.ready) {
+    screen = <LoadingScreen />;
+  } else if (!s.signedIn) {
     // ---- Signed out: invite page (if a link was opened), welcome, phone, code, profile setup.
     if (auth === 'phone') {
-      screen = <PhoneScreen value={phoneInput} onChange={setPhoneInput} onBack={() => setAuth('welcome')} context={linkPool ? `Joining ${linkPool.name}` : undefined} onSubmit={(e164) => { setPhone(e164); setCode(''); setAuth('code'); }} />;
+      screen = (
+        <PhoneScreen
+          value={phoneInput}
+          onChange={(v) => { setPhoneInput(v); setAuthError(null); }}
+          onBack={() => setAuth('welcome')}
+          context={linkPool ? `Joining ${linkPool.name}` : undefined}
+          error={authError ?? undefined}
+          busy={busy}
+          onSubmit={async (e164) => {
+            setBusy(true);
+            const err = await store.auth.start(e164);
+            setBusy(false);
+            if (err) { setAuthError(err); return; }
+            setPhone(e164);
+            setCode('');
+            setAuthError(null);
+            setAuth('code');
+          }}
+        />
+      );
     } else if (auth === 'code') {
       screen = (
         <CodeScreen
@@ -174,9 +206,17 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
           value={code}
           onChange={setCode}
           onBack={() => setAuth('phone')}
-          onResend={() => setToast('New code sent (prototype)')}
-          onSubmit={() => {
-            if (actions.signInWithPhone(phone) === 'existing') {
+          error={authError ?? undefined}
+          busy={busy}
+          note={store.demo ? undefined : ''}
+          onResend={async () => { const err = await store.auth.resend(); setToast(err ?? (store.demo ? 'New code sent (prototype)' : 'New code sent')); }}
+          onSubmit={async (typed) => {
+            setBusy(true);
+            const r = await store.auth.verify(typed, phone);
+            setBusy(false);
+            if (!r.ok) { setAuthError(r.error); setCode(''); return; }
+            setAuthError(null);
+            if (r.existing) {
               setAuth('welcome');
               setTab('card');
               if (link?.kind === 'join' && linkPool) joinLinkedPool();
@@ -197,10 +237,9 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
           step={setupStep}
           onStep={setSetupStep}
           takenHandles={s.people.map((p) => p.handle)}
-          teams={teams}
           onBack={() => setAuth('code')}
-          onDone={() => {
-            actions.completeSignUp(phone, draft, linkPool ? linkPool.code : undefined);
+          onDone={async () => {
+            await actions.completeSignUp(phone, draft, linkPool ? linkPool.code : undefined);
             setAuth('welcome');
             setTab('card');
             setStack([]);
@@ -210,7 +249,7 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
         />
       );
     } else if (auth === 'join') {
-      const found = joinCode.length >= 6 ? s.pools.find((p) => p.code === joinCode) ?? null : undefined;
+      const found = store.findPool(joinCode);
       screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personOf} onBack={() => setAuth('welcome')} onJoin={() => { if (found) { setLink({ kind: 'join', code: found.code }); startPhone(); } }} />;
     } else if (link?.kind === 'card' && linkPool) {
       screen = <CardLandingScreen card={s.cards[linkPool.id]} pool={linkPool} personOf={personOf} inviter={linkInviter} onJoin={() => { setLink({ kind: 'join', code: linkPool.code, from: link.from }); startPhone(); }} />;
@@ -223,6 +262,9 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
     // ---- Signed in and opened a friend's link: one tap to join (or open) the group.
     const already = linkPool.members.some((m) => m.personId === s.me);
     screen = <InviteLandingScreen pool={linkPool} inviter={linkInviter} card={s.cards[linkPool.id]} personOf={personOf} signedIn alreadyMember={already} onJoin={() => { if (already) { actions.switchPool(linkPool.id); setTab('card'); clearLink(); } else joinLinkedPool(); }} onBack={clearLink} />;
+  } else if (store.noGroup && top?.kind !== 'create' && top?.kind !== 'join' && top?.kind !== 'profile' && top?.kind !== 'editProfile') {
+    // ---- Signed in, in no group yet: start one or join with a code.
+    screen = <NoGroupScreen name={me.name} onCreate={() => push({ kind: 'create' })} onJoin={() => { setJoinCode(''); push({ kind: 'join' }); }} onProfile={() => push({ kind: 'profile', personId: s.me })} />;
   } else if (top?.kind === 'game') {
     const g = GAMES.find((x) => x.id === top.gameId)!;
     screen = <GameScreen {...ctx} {...chrome} personOf={personOf} game={g} onBack={pop} onPick={setPicked} />;
@@ -233,7 +275,7 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
   } else if (top?.kind === 'create') {
     screen = <RulesScreen creating rules={DEFAULT_RULES} onBack={pop} onSave={(r, name) => { actions.createPool(name, r); setTab('group'); setToast(`${name} created`); }} />;
   } else if (top?.kind === 'join') {
-    const found = joinCode.length >= 6 ? s.pools.find((p) => p.code === joinCode) ?? null : undefined;
+    const found = store.findPool(joinCode);
     screen = <JoinScreen code={joinCode} onCode={setJoinCode} pool={found} personOf={personOf} onBack={pop} onJoin={() => { if (found) { actions.joinPool(found.id); setTab('card'); setToast(`You joined ${found.name}`); } }} />;
   } else if (top?.kind === 'inbox') {
     screen = <InboxScreen items={s.inbox} personOf={personOf} onBack={pop} />;
@@ -309,7 +351,7 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
 
   const overlays = (
     <>
-      <SearchSheet key={`${searchOpen}-${searchQuery}`} {...ctx} open={searchOpen} games={GAMES} query={searchQuery} onClose={() => setSearchOpen(false)} onPick={setPicked} />
+      <SearchSheet key={`${searchOpen}-${searchQuery}`} {...ctx} open={searchOpen} games={GAMES} query={searchQuery} onClose={() => setSearchOpen(false)} onPick={setPicked} onOpenGame={(g) => { setSearchOpen(false); setTab('board'); setStack([{ kind: 'game', gameId: g.id }]); }} />
       <AddPickSheet
         {...ctx}
         picked={picked}
@@ -353,14 +395,16 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
         onRole={(r) => { if (member) actions.setRole(member, r); setMember(null); }}
         onRemove={() => { if (member) actions.removeMember(member); setMember(null); }}
       />
-      {!framed && <Sheet open={panel} onClose={() => setPanel(false)} title="Prototype controls"><Panel store={store} onInviteDemo={inviteDemo} /></Sheet>}
+      {store.demo && !framed && <Sheet open={panel} onClose={() => setPanel(false)} title="Prototype controls"><Panel store={store} onInviteDemo={inviteDemo} /></Sheet>}
+      {/* Clerk's bot check for new sign-ups renders here when it needs to. */}
+      {!store.demo && <Box id="clerk-captcha" sx={{ position: 'absolute', bottom: 96, left: 0, right: 0, display: 'flex', justifyContent: 'center', zIndex: 2000 }} />}
       <Snackbar open={!!toast} autoHideDuration={2400} onClose={() => setToast(null)} message={toast} anchorOrigin={{ vertical: 'top', horizontal: 'center' }} sx={{ position: 'absolute' }} />
     </>
   );
 
   if (framed) {
     return (
-      <PhoneFrame aside={<Panel store={store} onInviteDemo={inviteDemo} />}>
+      <PhoneFrame aside={store.demo ? <Panel store={store} onInviteDemo={inviteDemo} /> : undefined}>
         {screen}
         {overlays}
       </PhoneFrame>
@@ -370,7 +414,7 @@ export function App({ framed: framedProp }: { framed?: boolean }) {
     <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', position: 'relative', pt: 'env(safe-area-inset-top)' }}>
       {screen}
       {overlays}
-      <Fab size="small" aria-label="Prototype controls" onClick={() => setPanel(true)} sx={{ position: 'fixed', left: 8, top: 'calc(env(safe-area-inset-top) + 76px)', opacity: 0.6, width: 36, height: 36, minHeight: 36 }}><SettingsRounded /></Fab>
+      {store.demo && <Fab size="small" aria-label="Prototype controls" onClick={() => setPanel(true)} sx={{ position: 'fixed', left: 8, top: 'calc(env(safe-area-inset-top) + 76px)', opacity: 0.6, width: 36, height: 36, minHeight: 36 }}><SettingsRounded /></Fab>}
     </Box>
   );
 }

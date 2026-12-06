@@ -11,7 +11,10 @@ import Typography from '@mui/material/Typography';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
-import type { Game, Market, Selection, Team } from '../domain/types';
+import { useState } from 'react';
+import type { Game, Market, Selection, Sport, Team } from '../domain/types';
+import nflTeams from '../data/teams-nfl.json';
+import nhlTeams from '../data/teams-nhl.json';
 import type { Hit } from '../domain/search';
 import { fmtKickoff, fmtTime } from '../domain/format';
 import { PriceButton, sportShort } from './bets';
@@ -37,10 +40,29 @@ export function SearchField({ value, onChange, placeholder = 'Search teams, play
   );
 }
 
-/** A team mark: its abbreviation in a navy circle (no logos in this public repo). */
-export function TeamMark({ team, size = 30 }: { team: Team; size?: number }) {
+/** Team colours and logo files we hold, by `${sport}:${abbr}` (src/data/teams-*.json; logos in public/teams/). */
+const TEAMS: Record<string, { color: string; logo: string }> = Object.fromEntries(
+  ([['NFL', nflTeams], ['NHL', nhlTeams]] as const).flatMap(([sport, data]) =>
+    data.teams.map((t) => [`${sport}:${t.abbr}`, { color: t.color, logo: `/teams/${sport.toLowerCase()}/${t.abbr}.png` }]),
+  ),
+);
+
+/**
+ * A team mark. With a logo on file (NFL, NHL): the logo on a white circle, as FanDuel shows it.
+ * Otherwise, or if the file is missing (it isn't kept in git): the abbreviation on the team's colour (navy if unknown).
+ */
+export function TeamMark({ team, size = 30, sport }: { team: Team; size?: number; sport?: Sport }) {
+  const known = sport ? TEAMS[`${sport}:${team.abbr}`] : undefined;
+  const [missing, setMissing] = useState(false);
+  if (known && !missing) {
+    return (
+      <Box aria-hidden sx={{ width: size, height: size, borderRadius: '50%', bgcolor: '#fff', border: 1, borderColor: 'divider', display: 'grid', placeItems: 'center', flexShrink: 0, overflow: 'hidden' }}>
+        <Box component="img" src={known.logo} alt="" onError={() => setMissing(true)} sx={{ width: '78%', height: '78%', objectFit: 'contain' }} />
+      </Box>
+    );
+  }
   return (
-    <Box aria-hidden sx={{ width: size, height: size, borderRadius: '50%', bgcolor: 'navy.light', color: '#fff', display: 'grid', placeItems: 'center', fontSize: team.abbr.length > 4 ? 7.5 : team.abbr.length > 3 ? 8.5 : 10.5, fontWeight: 700, flexShrink: 0, letterSpacing: '0.02em' }}>
+    <Box aria-hidden sx={{ width: size, height: size, borderRadius: '50%', bgcolor: known?.color ?? 'navy.light', color: '#fff', display: 'grid', placeItems: 'center', fontSize: team.abbr.length > 4 ? 7.5 : team.abbr.length > 3 ? 8.5 : 10.5, fontWeight: 700, flexShrink: 0, letterSpacing: '0.02em' }}>
       {team.abbr}
     </Box>
   );
@@ -52,7 +74,7 @@ export function GameRow({ game, onOpen, started = false }: { game: Game; onOpen?
   const closed = game.markets.reduce((n, m) => n + m.selections.filter((s) => s.closed).length, 0);
   const team = (t: Team) => (
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
-      <TeamMark team={t} />
+      <TeamMark team={t} sport={game.sport} />
       <Typography noWrap sx={{ fontSize: 17, fontWeight: 600 }}>{t.name}</Typography>
     </Stack>
   );

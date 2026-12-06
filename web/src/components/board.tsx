@@ -7,11 +7,12 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
-import type { Game, Market, Person, Selection, Sport } from '../domain/types';
+import type { Game, Market, Selection, Sport } from '../domain/types';
 import { fmtTime } from '../domain/format';
 import { Caps } from './chrome';
-import { PersonAvatar, PriceButton, sportShort } from './bets';
+import { PriceButton, sportShort } from './bets';
 import { TeamMark } from './markets';
+import { PlayerAvatar } from './players';
 
 export type PickFn = (game: Game, market: Market, selection: Selection) => void;
 export type BlockedFn = (game: Game, market: Market, selection: Selection) => boolean;
@@ -56,7 +57,7 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
     return (
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
         <Stack direction="row" spacing={1.25} sx={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-          <TeamMark team={t} size={34} />
+          <TeamMark team={t} size={34} sport={game.sport} />
           <Typography noWrap sx={{ fontSize: 17 }}>{t.name}</Typography>
         </Stack>
         <Slot game={game} market={spread} sel={sp} label={lineOf(sp)} onPick={onPick} isBlocked={isBlocked} />
@@ -85,14 +86,13 @@ export function GameLines({ game, onOpen, onPick, isBlocked, started = false }: 
 }
 
 /** FanDuel's "Featured Players" row: round photos (initials here) with a sport badge. */
-export function FeaturedPlayers({ players, onPick }: { players: { name: string; sport: Sport }[]; onPick?: (name: string) => void }) {
+export function FeaturedPlayers({ players, onPick }: { players: { name: string; sport: Sport; teams?: string[] }[]; onPick?: (name: string) => void }) {
   return (
     <Stack direction="row" spacing={1.5} sx={{ px: 2, pb: 2, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
       {players.map((pl) => {
-        const person: Person = { id: pl.name, name: pl.name, handle: '', color: '' };
         return (
           <ButtonBase key={pl.name} onClick={() => onPick?.(pl.name)} sx={{ flexDirection: 'column', width: 84, flexShrink: 0, borderRadius: 2 }}>
-            <Box sx={{ p: '3px', borderRadius: '50%', border: 2, borderColor: 'primary.main' }}><PersonAvatar person={person} sport={pl.sport} size={64} /></Box>
+            <Box sx={{ p: '3px', borderRadius: '50%', border: 2, borderColor: 'primary.main' }}><PlayerAvatar name={pl.name} sport={pl.sport} size={64} teams={pl.teams} /></Box>
             <Typography sx={{ mt: 0.75, fontSize: 14.5, lineHeight: 1.2, textAlign: 'center' }}>{pl.name}</Typography>
           </ButtonBase>
         );
@@ -102,21 +102,20 @@ export function FeaturedPlayers({ players, onPick }: { players: { name: string; 
 }
 
 /** Every player with props on the board, earliest game first. */
-export function featuredPlayers(games: Game[], max = 10): { name: string; sport: Sport }[] {
-  const out = new Map<string, Sport>();
+export function featuredPlayers(games: Game[], max = 10): { name: string; sport: Sport; teams: string[] }[] {
+  const out = new Map<string, { sport: Sport; teams: string[] }>();
   for (const g of [...games].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
-    for (const m of g.markets) if (m.type === 'player_prop' && m.player && !out.has(m.player)) out.set(m.player, g.sport);
+    for (const m of g.markets) if (m.type === 'player_prop' && m.player && !out.has(m.player)) out.set(m.player, { sport: g.sport, teams: [g.away.abbr, g.home.abbr] });
   }
-  return [...out.entries()].slice(0, max).map(([name, sport]) => ({ name, sport }));
+  return [...out.entries()].slice(0, max).map(([name, v]) => ({ name, ...v }));
 }
 
 /** A player prop on the board: the player, the market and game, Over / Under boxes. */
 export function PropLines({ game, market, onPick, isBlocked }: { game: Game; market: Market; onPick?: PickFn; isBlocked?: BlockedFn }) {
-  const person: Person = { id: market.player ?? market.id, name: market.player ?? market.name, handle: '', color: '' };
   const two = market.selections.length === 2;
   return (
     <Stack direction="row" spacing={1.25} sx={{ px: 2, py: 1.25, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-      <PersonAvatar person={person} sport={game.sport} size={44} />
+      <PlayerAvatar name={market.player ?? market.name} sport={game.sport} size={44} teams={[game.away.abbr, game.home.abbr]} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: 16.5, fontWeight: 600, lineHeight: 1.25 }}>{market.player ?? market.name}</Typography>
         <Caps sx={{ display: 'block' }}>{market.name} · {game.away.abbr} @ {game.home.abbr}</Caps>

@@ -16,8 +16,24 @@ pnpm prototype    # http://localhost:5345 — the clickable app with a control p
 pnpm exec vite --port 5345 --host   # same, reachable from a phone on the same Wi-Fi;
                                     # every open device shares one live card (web/live-server.ts)
 pnpm test         # odds maths, card rules, search
+node scripts/fetch-logos.mjs      # NFL + NHL team logos into public/teams/ (not in git)
+node scripts/fetch-rosters.mjs    # NFL + NHL rosters + headshots via Firecrawl (~64 credits once; needs FIRECRAWL_API_KEY in ../.env)
 pnpm typecheck
 ```
+
+## The real app
+
+`http://localhost:5345/?live` locally, and the only thing **prop-pool.com** serves (a production build is always
+the real app). Same screens, wired to:
+
+- **Clerk** for sign-in: phone number + texted code, nothing else (`web/src/live/`).
+- **Supabase** for groups, cards and picks (`supabase/migrations/`). Row level security keeps each group's data to
+  its members; every change goes through a database function that checks the organizer's rules, so a pick that
+  arrives after the lock is refused. Realtime pushes picks and locks to every open phone.
+- The board is still the sample Sunday until TheRundown is wired in (server-side, the key never reaches the app).
+
+Keys: browser-safe ones (`VITE_…`) in `web/.env.local`, the rest in `.env`; both git-ignored, see `.env.example`.
+Database changes: `node scripts/sb.mjs db push` (the Supabase CLI with the project's token from `.env`).
 
 ## Layout
 
@@ -28,7 +44,8 @@ web/src/
   fixtures/    SAMPLE board (one Sunday, 5 sports) and made-up pools and people
   components/  chrome, bet pieces, market pieces (+ Components stories)
   screens/     every screen as plain props-in components (+ Screens stories)
-  prototype/   the in-browser store and app shell
+  prototype/   the sample store and the app shell (every screen wired to a store)
+  live/        the real app's store: Clerk + Supabase, same shape as the sample one
   docs/        Storybook Overview pages (Welcome, Plan) and Foundations
 ```
 

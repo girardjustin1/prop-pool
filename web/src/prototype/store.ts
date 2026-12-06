@@ -226,6 +226,19 @@ export function useProtoStore() {
   };
   const poolOf = (x: ProtoState) => x.pools.find((p) => p.id === x.poolId)!;
 
+  const signInWithPhone = (phone: string): 'existing' | 'new' => {
+    const acct = sharedRef.current.accounts.find((a) => a.phone === phone);
+    if (!acct) return 'new';
+    update((x) => {
+      x.me = acct.personId;
+      x.signedIn = true;
+      const firstPool = x.pools.find((pl) => pl.members.some((m) => m.personId === acct.personId));
+      if (firstPool) x.poolId = firstPool.id;
+      return x;
+    });
+    return 'existing';
+  };
+
   return {
     s,
     pool,
@@ -235,6 +248,22 @@ export function useProtoStore() {
     live,
     devices,
     message,
+    /** The sample prototype: made-up friends, a demo clock, a control panel. The real app says false. */
+    demo: true,
+    /** Loaded and ready to show (the real app waits for Clerk and Supabase). */
+    ready: true,
+    /** Signed in but no profile yet (the real app: verified a number, never finished the profile). */
+    needsProfile: false,
+    /** Signed in but in no group yet. The sample friends always are. */
+    noGroup: false,
+    /** Phone sign-in. The prototype accepts any number and any 6-digit code. Errors come back as text. */
+    auth: {
+      start: async (_phone: string): Promise<string | null> => null,
+      verify: async (_code: string, phone: string): Promise<{ ok: true; existing: boolean } | { ok: false; error: string }> => ({ ok: true, existing: signInWithPhone(phone) === 'existing' }),
+      resend: async (): Promise<string | null> => null,
+    },
+    /** A group by its invite code: the group, null (no such code) or undefined (still looking). */
+    findPool: (code: string): Pool | null | undefined => (code.length >= 6 ? shared.pools.find((p) => p.code === code.toUpperCase()) ?? null : undefined),
     actions: {
       reset: (preset?: Preset) => {
         const fresh = initialShared(preset);
@@ -246,18 +275,7 @@ export function useProtoStore() {
       signIn: () => update((x) => ({ ...x, signedIn: true })),
       signOut: () => update((x) => ({ ...x, signedIn: false })),
       /** A verified number: an existing account signs straight in ('existing'); a new one goes on to make a profile ('new'). */
-      signInWithPhone: (phone: string): 'existing' | 'new' => {
-        const acct = sharedRef.current.accounts.find((a) => a.phone === phone);
-        if (!acct) return 'new';
-        update((x) => {
-          x.me = acct.personId;
-          x.signedIn = true;
-          const firstPool = x.pools.find((pl) => pl.members.some((m) => m.personId === acct.personId));
-          if (firstPool) x.poolId = firstPool.id;
-          return x;
-        });
-        return 'existing';
-      },
+      signInWithPhone,
       /** Finish sign-up: the profile, the private account, then the group from the invite link (if any). */
       completeSignUp: (phone: string, d: ProfileDraft, joinCode?: string) =>
         update((x) => {
@@ -360,3 +378,12 @@ export function useProtoStore() {
 }
 
 export type ProtoStore = ReturnType<typeof useProtoStore>;
+
+/**
+ * What the screens need from a store: the prototype's (this file) or the real app's (src/live/useLiveStore.ts).
+ * Same data and actions; an action may finish later (the real app waits for the database), so its result is
+ * not relied on.
+ */
+export type AppStore = Omit<ProtoStore, 'actions'> & {
+  actions: { [K in keyof ProtoStore['actions']]: (...args: Parameters<ProtoStore['actions'][K]>) => unknown };
+};

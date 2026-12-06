@@ -16,16 +16,17 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import type { Card, Game, Market, Person, Pool, Selection, Sport } from '../domain/types';
-import { indexOf, parseQuery, runSearch, suggest, type Hit } from '../domain/search';
+import { parseQuery, runSearch, suggest, type Hit } from '../domain/search';
 import { canAdd, pickOf, slotsLeft, type Check } from '../domain/rules';
 import { fmtPrice, parlayAmerican } from '../domain/odds';
 import { fmtKickoff, fmtTime } from '../domain/format';
 import { AppHeader, Caps, Note, Pills, Screen, SectionTitle, Sheet, UnderlineTabs } from '../components/chrome';
-import { PersonAvatar, PriceButton, sportShort } from '../components/bets';
+import { PriceButton, sportShort } from '../components/bets';
 import { ColumnHeads, FeaturedPlayers, GameLines, PropLines, featuredPlayers } from '../components/board';
 import { MarketBlock } from '../components/markets';
-import { GroupedResults, PlayerResults, SuggestionList, TeamResults } from '../components/searchResults';
+import { FanDuelResults, SuggestionList } from '../components/searchResults';
 import { Logo } from '../components/Logo';
+import { PlayerAvatar } from '../components/players';
 import { HeaderRight, TabBottom, type TabChrome } from './shell';
 
 export interface Picked {
@@ -111,7 +112,7 @@ export function BoardScreen(p: BoardScreenProps) {
           </Box>
           {m.selections.map((s) => (
             <Stack key={s.id} direction="row" spacing={1.25} sx={{ px: 2, py: 1, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-              <PersonAvatar person={{ id: s.id, name: s.player ?? s.label, handle: '', color: '' }} sport={g.sport} size={40} />
+              <PlayerAvatar name={s.player ?? s.label} sport={g.sport} size={40} teams={[g.away.abbr, g.home.abbr]} />
               <Typography sx={{ flex: 1, fontSize: 16.5 }}>{s.player ?? s.label}</Typography>
               <PriceButton price={s.price} closed={s.closed} blocked={blocked(g, m, s)} onClick={() => pick(g, m, s)} minWidth={78} />
             </Stack>
@@ -136,14 +137,16 @@ export interface SearchSheetProps extends CardContext {
   committed?: boolean;
   onClose?: () => void;
   onPick?: (x: Picked) => void;
+  /** "More wagers ›": open the game's page. */
+  onOpenGame?: (g: Game) => void;
 }
 
 /**
- * FanDuel's search: a near-full sheet, "Search" and a blue Close, a round field. As you type:
- * grouped suggestions (players, teams, markets; Recent and Popular when empty). On search:
- * one player → their prop page (lines, alt ladders, anytime); a team → its game lines; else
- * results by sport and game. The query is parsed (searchIndex.ts), so "luka 30+ pts",
- * "jokick", "chiefs ml" and "wemby boards" land where you'd expect, best match highlighted.
+ * FanDuel's search, matched to the owner's screenshots: a near-full sheet, "Search" and a blue
+ * Close, a round field; plain suggestion rows as you type; then FanDuel's results list (sport
+ * tabs, league, game sections, market headers, rows, paging) for every search. The query is
+ * parsed (searchIndex.ts), so "luka 30+ pts", "jokick", "chiefs ml" and "wemby boards" land on
+ * the right rows, best match highlighted.
  */
 export function SearchSheet(p: SearchSheetProps) {
   const [q, setQ] = useState(p.query ?? '');
@@ -170,10 +173,6 @@ export function SearchSheet(p: SearchSheetProps) {
     setRecent(next);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
   };
-  const onePlayer = parsed.players.length === 1 ? parsed.players[0].name : null;
-  const teamGames = !parsed.players.length
-    ? [...new Set(parsed.teams.flatMap((t) => Object.keys(indexOf(p.games).teams.find((e) => e.key === t.key)?.sides ?? {})))]
-    : [];
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Search" full>
       <Stack direction="row" spacing={1.25} sx={{ px: 2, pb: 1.5, alignItems: 'center', borderBottom: committed ? 1 : 0, borderColor: 'divider' }}>
@@ -193,18 +192,11 @@ export function SearchSheet(p: SearchSheetProps) {
         </Stack>
       </Stack>
       {!committed && (
-        <SuggestionList games={p.games} query={q} groups={groups} recent={recent} popular={featuredPlayers(p.games, 5)} onChoose={choose} onRemoveRecent={removeRecent} />
+        <SuggestionList query={q} groups={groups} recent={recent} popular={[...featuredPlayers(p.games, 4).map((x) => x.name), 'Anytime touchdown']} onChoose={choose} onRemoveRecent={removeRecent} />
       )}
       {committed && (
         <>
-          {parsed.corrected.length > 0 && <Note>Showing results for <b>{parsed.corrected.join(', ')}</b></Note>}
-          {onePlayer ? (
-            <PlayerResults name={onePlayer} games={p.games} parsed={parsed} focusId={focusId} isBlocked={isBlocked} onPick={onPick} />
-          ) : teamGames.length ? (
-            <TeamResults gameIds={teamGames} games={p.games} hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} />
-          ) : (
-            <GroupedResults hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} emptyText={`No bets match “${q}” on today’s board. Try a player (“luka 30+ pts”), a team (“chiefs ml”) or a market (“anytime td”).`} />
-          )}
+          <FanDuelResults key={q} hits={hits} focusId={focusId} isBlocked={isBlocked} onPick={onPick} onOpenGame={p.onOpenGame} emptyText={`No bets match “${q}” on today’s board. Try a player (“luka 30+ pts”), a team (“chiefs ml”) or a market (“anytime td”).`} />
           <Note>Sample prices until TheRundown is connected.</Note>
         </>
       )}

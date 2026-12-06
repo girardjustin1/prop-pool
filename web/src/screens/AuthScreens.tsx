@@ -1,9 +1,9 @@
 /**
  * Getting in with just a phone number. Sign up and log in are the same two screens — your
- * number, then the code we text you — and a new number goes on to make a profile (three short
+ * number, then the code we text you — and a new number goes on to make a profile (two short
  * steps). People who open a friend's link land on the invite page first, so after the code
- * they're straight into that group. No passwords. Sign-in is a stand-in until Clerk is hooked
- * up (Clerk supports phone-number + SMS-code sign-in).
+ * they're straight into that group. No passwords. In the real app the code comes from Clerk
+ * (src/live); in the prototype any 6 digits work.
  */
 import { useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
@@ -16,8 +16,8 @@ import Typography from '@mui/material/Typography';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import PhotoCameraOutlined from '@mui/icons-material/PhotoCameraOutlined';
 import type { Card, NotifySettings, Person, Pool, Sport } from '../domain/types';
-import { AVATAR_COLORS, BIO_MAX, MAX_TEAMS, formatPhoneInput, normalizePhone, suggestHandle, validateHandle, validateName } from '../domain/profile';
-import { describeRules, SPORT_LABEL, ALL_SPORTS } from '../domain/rules';
+import { AVATAR_COLORS, BIO_MAX, formatPhoneInput, normalizePhone, suggestHandle, validateHandle, validateName } from '../domain/profile';
+import { describeRules } from '../domain/rules';
 import { fmtPrice, parlayAmerican } from '../domain/odds';
 import { ActionBar, AppHeader, Note, Screen } from '../components/chrome';
 import { AvatarStack, PersonAvatar } from '../components/bets';
@@ -46,6 +46,32 @@ export function WelcomeScreen({ onContinue, onJoin }: { onContinue?: () => void;
   );
 }
 
+// ---- Loading, and signed in with no group yet ------------------------------------------------
+
+export function LoadingScreen() {
+  return (
+    <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', bgcolor: 'navy.main' }} aria-busy aria-label="Loading">
+      <Wordmark size={36} light />
+    </Box>
+  );
+}
+
+/** A new account that didn't come from an invite: start a group or join one with a code. */
+export function NoGroupScreen({ name, onCreate, onJoin, onProfile }: { name: string; onCreate?: () => void; onJoin?: () => void; onProfile?: () => void }) {
+  return (
+    <Screen top={<AppHeader title="Prop Pool" right={onProfile ? <ButtonBase onClick={onProfile} sx={{ minHeight: 44, px: 1, color: '#fff', fontWeight: 600 }}>Profile</ButtonBase> : undefined} />}>
+      <Box sx={{ px: 2, pt: 4 }}>
+        <Typography sx={big}>You’re in, {name.split(' ')[0]}.</Typography>
+        <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 3 }}>Picks happen in a group. Start one and invite your friends, or join theirs with the code they sent you.</Typography>
+        <Stack spacing={1}>
+          <Button fullWidth variant="contained" onClick={onCreate} sx={{ minHeight: 52, fontSize: 17 }}>Start a group</Button>
+          <Button fullWidth variant="outlined" onClick={onJoin} sx={{ minHeight: 52 }}>Join with a code</Button>
+        </Stack>
+      </Box>
+    </Screen>
+  );
+}
+
 // ---- Phone ---------------------------------------------------------------------------------
 
 export interface PhoneScreenProps {
@@ -55,6 +81,10 @@ export interface PhoneScreenProps {
   onSubmit?: (e164: string) => void;
   /** Shown above the field when coming from an invite. */
   context?: string;
+  /** Why the code couldn't be sent (an invalid number, too many tries). */
+  error?: string;
+  /** Sending the code. */
+  busy?: boolean;
 }
 
 export function PhoneScreen(p: PhoneScreenProps) {
@@ -65,7 +95,7 @@ export function PhoneScreen(p: PhoneScreenProps) {
   return (
     <Screen
       top={<AppHeader title="Sign up or log in" onBack={p.onBack} />}
-      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!e164} onClick={() => e164 && p.onSubmit?.(e164)} sx={{ minHeight: 52, fontSize: 17 }}>Text me a code</Button></ActionBar>}
+      bottom={<ActionBar><Button fullWidth variant="contained" disabled={!e164 || p.busy} onClick={() => e164 && p.onSubmit?.(e164)} sx={{ minHeight: 52, fontSize: 17 }}>{p.busy ? 'Sending…' : 'Text me a code'}</Button></ActionBar>}
     >
       <Box sx={{ px: 2, pt: 3 }}>
         {p.context && <Typography sx={{ fontSize: 15, color: 'primary.dark', fontWeight: 600, mb: 1 }}>{p.context}</Typography>}
@@ -77,12 +107,13 @@ export function PhoneScreen(p: PhoneScreenProps) {
             autoFocus
             value={v}
             onChange={(e) => set(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && e164) p.onSubmit?.(e164); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && e164 && !p.busy) p.onSubmit?.(e164); }}
             placeholder="(555) 555-5555"
             inputProps={{ inputMode: 'tel', autoComplete: 'tel-national', 'aria-label': 'Phone number' }}
             sx={field}
           />
         </Stack>
+        {p.error && <Typography sx={{ mt: 1.5, fontSize: 15, color: 'loss.main', fontWeight: 600 }}>{p.error}</Typography>}
       </Box>
       <Note>Msg & data rates may apply. Your number is only for signing in; nobody in your groups ever sees it.</Note>
     </Screen>
@@ -101,6 +132,10 @@ export interface CodeScreenProps {
   error?: string;
   /** Seconds until "Resend" is allowed. */
   resendIn?: number;
+  /** Checking the code. */
+  busy?: boolean;
+  /** The line at the bottom. The prototype explains its pretend codes; the real app passes "" for none. */
+  note?: string;
 }
 
 /** Six boxes over one real input (so iOS can fill the texted code from the keyboard). */
@@ -110,7 +145,7 @@ export function CodeScreen(p: CodeScreenProps) {
   const set = (x: string) => {
     const d = x.replace(/\D/g, '').slice(0, 6);
     if (p.onChange) p.onChange(d); else setLocal(d);
-    if (d.length === 6) p.onSubmit?.(d);
+    if (d.length === 6 && !p.busy) p.onSubmit?.(d);
   };
   return (
     <Screen top={<AppHeader title="Enter the code" onBack={p.onBack} />}>
@@ -135,6 +170,7 @@ export function CodeScreen(p: CodeScreenProps) {
             sx={{ position: 'absolute', inset: 0, opacity: 0, '& input': { height: '100%' } }}
           />
         </Box>
+        {p.busy && <Typography sx={{ mt: 1.5, fontSize: 15, color: 'text.secondary' }}>Checking…</Typography>}
         {p.error && <Typography sx={{ mt: 1.5, fontSize: 15, color: 'loss.main', fontWeight: 600 }}>{p.error}</Typography>}
         <Box sx={{ mt: 2.5 }}>
           {p.resendIn && p.resendIn > 0
@@ -142,7 +178,7 @@ export function CodeScreen(p: CodeScreenProps) {
             : <ButtonBase onClick={p.onResend} sx={{ minHeight: 44, fontSize: 16, fontWeight: 600, color: 'primary.main' }}>Text me a new code</ButtonBase>}
         </Box>
       </Box>
-      <Note>Prototype: any 6 digits works. Sample friends sign in with (617) 555-0101 to 0107.</Note>
+      {(p.note ?? 'Prototype: any 6 digits works. Sample friends sign in with (617) 555-0101 to 0107.') && <Note>{p.note ?? 'Prototype: any 6 digits works. Sample friends sign in with (617) 555-0101 to 0107.'}</Note>}
     </Screen>
   );
 }
@@ -160,14 +196,6 @@ export interface ProfileDraft {
 }
 
 export const emptyDraft = (): ProfileDraft => ({ name: '', handle: '', color: AVATAR_COLORS[0], bio: '', favoriteSports: [], favoriteTeams: [], notify: { picks: true, lock: true, results: true, nudges: true } });
-
-function Chip({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
-  return (
-    <ButtonBase onClick={onClick} aria-pressed={on} sx={{ minHeight: 44, px: 1.75, borderRadius: 99, border: on ? 1.5 : 1, borderColor: on ? 'primary.main' : 'divider', bgcolor: on ? 'primary.light' : 'background.default', color: on ? 'primary.dark' : 'text.primary', fontSize: 15, fontWeight: 600, gap: 0.5 }}>
-      {on && <CheckRounded sx={{ fontSize: 18 }} />}{children}
-    </ButtonBase>
-  );
-}
 
 function Label({ children }: { children: ReactNode }) {
   return <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary', mb: 0.75, mt: 2.5 }}>{children}</Typography>;
@@ -219,19 +247,17 @@ export interface SetupScreenProps {
   step: number;
   onStep: (n: number) => void;
   takenHandles: string[];
-  teams: string[];
   onDone?: () => void;
   onBack?: () => void;
 }
 
-const STEPS = ['Profile', 'What you follow', 'Notifications'];
+const STEPS = ['Profile', 'Notifications'];
 
-/** Three steps: profile · what you follow (optional) · notifications. */
+/** Two steps: profile · notifications. */
 export function SetupScreen(p: SetupScreenProps) {
   const d = p.draft;
   const set = (x: Partial<ProfileDraft>) => p.onChange({ ...d, ...x });
-  const toggle = <T,>(list: T[], v: T, max = 99) => (list.includes(v) ? list.filter((x) => x !== v) : list.length >= max ? list : [...list, v]);
-  const ok = [!validateName(d.name) && !validateHandle(d.handle, p.takenHandles), true, true][p.step];
+  const ok = [!validateName(d.name) && !validateHandle(d.handle, p.takenHandles), true][p.step];
   const next = () => {
     if (p.step === STEPS.length - 1) return p.onDone?.();
     if (p.step === 0 && !d.handle) set({ handle: suggestHandle(d.name, p.takenHandles) });
@@ -247,7 +273,6 @@ export function SetupScreen(p: SetupScreenProps) {
       bottom={
         <ActionBar>
           <Button fullWidth variant="contained" disabled={!ok} onClick={next} sx={{ minHeight: 52, fontSize: 17 }}>{p.step === STEPS.length - 1 ? 'Finish' : 'Continue'}</Button>
-          {p.step === 1 && <Button fullWidth onClick={() => p.onStep(2)} sx={{ mt: 0.5 }}>Skip for now</Button>}
         </ActionBar>
       }
     >
@@ -260,20 +285,6 @@ export function SetupScreen(p: SetupScreenProps) {
           </>
         )}
         {p.step === 1 && (
-          <>
-            <Typography sx={big}>What do you follow?</Typography>
-            <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1 }}>Optional. Your sports open first on the Board; teams show on your profile.</Typography>
-            <Label>Sports</Label>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-              {ALL_SPORTS.map((s) => <Chip key={s} on={d.favoriteSports.includes(s)} onClick={() => set({ favoriteSports: toggle(d.favoriteSports, s) })}>{SPORT_LABEL[s]}</Chip>)}
-            </Stack>
-            <Label>Teams (up to {MAX_TEAMS})</Label>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-              {p.teams.map((t) => <Chip key={t} on={d.favoriteTeams.includes(t)} onClick={() => set({ favoriteTeams: toggle(d.favoriteTeams, t, MAX_TEAMS) })}>{t}</Chip>)}
-            </Stack>
-          </>
-        )}
-        {p.step === 2 && (
           <>
             <Typography sx={big}>Stay in the loop</Typography>
             <Typography sx={{ fontSize: 16, color: 'text.secondary', mt: 1, mb: 1 }}>We’ll only ping you about your groups. Change these any time in your profile.</Typography>
@@ -359,7 +370,7 @@ export function InviteLandingScreen(p: InviteLandingProps) {
         <Typography sx={{ fontSize: 34, fontWeight: 700, color: '#fff', mt: 1, lineHeight: 1.1 }}>{p.pool.name}</Typography>
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', mt: 2 }}>
           <AvatarStack people={p.pool.members.map((m) => p.personOf(m.personId))} size={30} />
-          <Typography sx={{ fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>{p.pool.members.length} friends</Typography>
+          <Typography sx={{ fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>{p.pool.members.length} {p.pool.members.length === 1 ? 'friend' : 'friends'}</Typography>
         </Stack>
       </Box>
       {card && (

@@ -89,7 +89,9 @@ export const Bets: StoryObj = {
           <PersonAvatar person={personById('marcus')} sport="NFL" size={46} />
           <PersonAvatar person={personById('dee')} sport="NBA" size={46} />
           <AvatarStack people={PEOPLE} />
-          <TeamMark team={{ name: 'Chiefs', abbr: 'KC' }} size={34} />
+          <TeamMark team={{ name: 'Chiefs', abbr: 'KC' }} size={34} sport="NFL" />
+          <TeamMark team={{ name: 'Oilers', abbr: 'EDM' }} size={34} sport="NHL" />
+          <TeamMark team={{ name: 'Lakers', abbr: 'LAL' }} size={34} sport="NBA" />
         </Stack>
         <Label>Legs on the rail (won · lost · push · to come)</Label>
         <Frame>

@@ -1,0 +1,264 @@
+{
+ "source": "ESPN team data via Firecrawl (espn-com sports-data/teams)",
+ "fetched": "2026-12-05",
+ "note": "Names, abbreviations, colours and logo addresses only. The logo images are the teams' trademarks and are downloaded into public/teams/ (not kept in git).",
+ "league": "NHL",
+ "teams": [
+  {
+   "abbr": "ANA",
+   "espnId": "25",
+   "location": "Anaheim",
+   "name": "Ducks",
+   "color": "#FC4C02",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/ana.png"
+  },
+  {
+   "abbr": "BOS",
+   "espnId": "1",
+   "location": "Boston",
+   "name": "Bruins",
+   "color": "#231F20",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/bos.png"
+  },
+  {
+   "abbr": "BUF",
+   "espnId": "2",
+   "location": "Buffalo",
+   "name": "Sabres",
+   "color": "#00468B",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/buf.png"
+  },
+  {
+   "abbr": "CGY",
+   "espnId": "3",
+   "location": "Calgary",
+   "name": "Flames",
+   "color": "#DD1A32",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/cgy.png"
+  },
+  {
+   "abbr": "CAR",
+   "espnId": "7",
+   "location": "Carolina",
+   "name": "Hurricanes",
+   "color": "#E30426",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/car.png"
+  },
+  {
+   "abbr": "CHI",
+   "espnId": "4",
+   "location": "Chicago",
+   "name": "Blackhawks",
+   "color": "#E31937",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/chi.png"
+  },
+  {
+   "abbr": "COL",
+   "espnId": "17",
+   "location": "Colorado",
+   "name": "Avalanche",
+   "color": "#860038",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/col.png"
+  },
+  {
+   "abbr": "CBJ",
+   "espnId": "29",
+   "location": "Columbus",
+   "name": "Blue Jackets",
+   "color": "#002D62",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/cbj.png"
+  },
+  {
+   "abbr": "DAL",
+   "espnId": "9",
+   "location": "Dallas",
+   "name": "Stars",
+   "color": "#20864C",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/dal.png"
+  },
+  {
+   "abbr": "DET",
+   "espnId": "5",
+   "location": "Detroit",
+   "name": "Red Wings",
+   "color": "#E30526",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/det.png"
+  },
+  {
+   "abbr": "EDM",
+   "espnId": "6",
+   "location": "Edmonton",
+   "name": "Oilers",
+   "color": "#00205B",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/edm.png"
+  },
+  {
+   "abbr": "FLA",
+   "espnId": "26",
+   "location": "Florida",
+   "name": "Panthers",
+   "color": "#E51937",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/fla.png"
+  },
+  {
+   "abbr": "LA",
+   "espnId": "8",
+   "location": "Los Angeles",
+   "name": "Kings",
+   "color": "#121212",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/la.png"
+  },
+  {
+   "abbr": "MIN",
+   "espnId": "30",
+   "location": "Minnesota",
+   "name": "Wild",
+   "color": "#124734",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/min.png"
+  },
+  {
+   "abbr": "MTL",
+   "espnId": "10",
+   "location": "Montreal",
+   "name": "Canadiens",
+   "color": "#C41230",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/mtl.png"
+  },
+  {
+   "abbr": "NSH",
+   "espnId": "27",
+   "location": "Nashville",
+   "name": "Predators",
+   "color": "#FDBA31",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/nsh.png"
+  },
+  {
+   "abbr": "NJ",
+   "espnId": "11",
+   "location": "New Jersey",
+   "name": "Devils",
+   "color": "#E30B2B",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/nj.png"
+  },
+  {
+   "abbr": "NYI",
+   "espnId": "12",
+   "location": "New York",
+   "name": "Islanders",
+   "color": "#00529B",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/nyi.png"
+  },
+  {
+   "abbr": "NYR",
+   "espnId": "13",
+   "location": "New York",
+   "name": "Rangers",
+   "color": "#0056AE",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/nyr.png"
+  },
+  {
+   "abbr": "OTT",
+   "espnId": "14",
+   "location": "Ottawa",
+   "name": "Senators",
+   "color": "#DD1A32",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/ott.png"
+  },
+  {
+   "abbr": "PHI",
+   "espnId": "15",
+   "location": "Philadelphia",
+   "name": "Flyers",
+   "color": "#FE5823",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/phi.png"
+  },
+  {
+   "abbr": "PIT",
+   "espnId": "16",
+   "location": "Pittsburgh",
+   "name": "Penguins",
+   "color": "#000000",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/pit.png"
+  },
+  {
+   "abbr": "SJ",
+   "espnId": "18",
+   "location": "San Jose",
+   "name": "Sharks",
+   "color": "#00788A",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/sj.png"
+  },
+  {
+   "abbr": "SEA",
+   "espnId": "124292",
+   "location": "Seattle",
+   "name": "Kraken",
+   "color": "#000D33",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/sea.png"
+  },
+  {
+   "abbr": "STL",
+   "espnId": "19",
+   "location": "St. Louis",
+   "name": "Blues",
+   "color": "#0070B9",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/stl.png"
+  },
+  {
+   "abbr": "TB",
+   "espnId": "20",
+   "location": "Tampa Bay",
+   "name": "Lightning",
+   "color": "#003E7E",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/tb.png"
+  },
+  {
+   "abbr": "TOR",
+   "espnId": "21",
+   "location": "Toronto",
+   "name": "Maple Leafs",
+   "color": "#003E7E",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/tor.png"
+  },
+  {
+   "abbr": "UTAH",
+   "espnId": "129764",
+   "location": "Utah",
+   "name": "Mammoth",
+   "color": "#000000",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/utah.png"
+  },
+  {
+   "abbr": "VAN",
+   "espnId": "22",
+   "location": "Vancouver",
+   "name": "Canucks",
+   "color": "#003E7E",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/van.png"
+  },
+  {
+   "abbr": "VGK",
+   "espnId": "37",
+   "location": "Vegas",
+   "name": "Golden Knights",
+   "color": "#344043",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/vgk.png"
+  },
+  {
+   "abbr": "WSH",
+   "espnId": "23",
+   "location": "Washington",
+   "name": "Capitals",
+   "color": "#D71830",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/wsh.png"
+  },
+  {
+   "abbr": "WPG",
+   "espnId": "28",
+   "location": "Winnipeg",
+   "name": "Jets",
+   "color": "#002D62",
+   "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/wpg.png"
+  }
+ ]
+}

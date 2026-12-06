@@ -8,3 +8,11 @@ storybook-static/
 *.log
 .vercel
 coverage/
+
+# Team logos and player photos are trademarks/copyrighted: fetched locally by scripts/, never committed.
+web/public/teams/
+web/public/players/
+references/
+
+# Player index built from fetched rosters (scripts/fetch-rosters.mjs)
+web/src/data/generated/
