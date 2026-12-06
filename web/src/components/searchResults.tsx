@@ -58,6 +58,10 @@ function FocusButton({ focus, children }: { focus: boolean; children: ReactNode 
   return <Box ref={ref} sx={{ display: 'contents' }}>{children}</Box>;
 }
 
+/** FanDuel's game-line columns: every price box the same width, the same gap between them. */
+const COL = 62;
+const GAP = '6px';
+
 // ---- Suggestions ---------------------------------------------------------------------------
 
 /** FanDuel's suggestion row: magnifier (or clock for a recent search), the text, nothing else. */
@@ -154,7 +158,7 @@ function MarketHead({ title, columns }: { title: string; columns?: string[] }) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 1.5, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
       <Typography sx={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{title}</Typography>
-      {columns?.map((c) => <Caps key={c} sx={{ width: 60, ml: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
+      {columns?.map((c) => <Caps key={c} sx={{ width: COL, ml: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
     </Stack>
   );
 }
@@ -167,15 +171,15 @@ const avatarFor = (h: Hit) => {
 };
 
 /** A box with nothing to bet (FanDuel's "--"). */
-const EmptyBox = () => <Box sx={{ width: 60, minHeight: 44, ml: 1, borderRadius: '5px', border: 1, borderColor: 'divider', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
+const EmptyBox = () => <Box sx={{ width: COL, minHeight: 44, ml: 1, borderRadius: '5px', border: 1, borderColor: 'divider', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
 
 interface MarketProps { hits: Hit[]; focusId?: string; isBlocked: IsBlocked; onPick: OnPick; onMore?: () => void }
 
 function priceFor({ h, focusId, isBlocked, onPick, label }: { h: Hit; focusId?: string; isBlocked: IsBlocked; onPick: OnPick; label?: string }) {
   return (
     <FocusButton focus={h.selection.id === focusId}>
-      <Box sx={{ width: 60, ml: 1, flexShrink: 0 }}>
-        <PriceButton label={label} price={h.selection.price} closed={h.selection.closed} blocked={isBlocked(h)} selected={h.selection.id === focusId} onClick={() => onPick(h)} minWidth={60} fullWidth />
+      <Box sx={{ width: COL, ml: 1, flexShrink: 0 }}>
+        <PriceButton label={label} price={h.selection.price} closed={h.selection.closed} blocked={isBlocked(h)} selected={h.selection.id === focusId} onClick={() => onPick(h)} minWidth={COL} fullWidth />
       </Box>
     </FocusButton>
   );
@@ -254,12 +258,12 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
   const ml = game.markets.find((m) => m.type === 'moneyline');
   const total = game.markets.find((m) => m.type === 'total');
   const box = (market: Market | undefined, sel: Selection | undefined, label?: string) => {
-    if (!market || !sel) return <Box sx={{ flex: 1, minHeight: 52, borderRadius: 2, bgcolor: 'background.subtle', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
+    if (!market || !sel) return <Box sx={{ width: COL, flexShrink: 0, minHeight: 44, borderRadius: '5px', bgcolor: 'background.subtle', display: 'grid', placeItems: 'center', color: 'text.disabled' }}>–</Box>;
     const h = { game, market, selection: sel };
     return (
       <FocusButton focus={sel.id === focusId}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <PriceButton label={label} price={sel.price} closed={sel.closed} blocked={isBlocked(h)} selected={sel.id === focusId} onClick={() => onPick(h)} minWidth={0} fullWidth />
+        <Box sx={{ width: COL, flexShrink: 0, display: 'flex' }}>
+          <PriceButton label={label} price={sel.price} closed={sel.closed} blocked={isBlocked(h)} selected={sel.id === focusId} onClick={() => onPick(h)} minWidth={COL} fullWidth />
         </Box>
       </FocusButton>
     );
@@ -270,26 +274,26 @@ function GameLinesBlock({ game, focusId, isBlocked, onPick, onMore }: { game: Ga
     const mo = ml?.selections.find((x) => x.id.endsWith(`-ml-${s}`));
     const to = total?.selections.find((x) => x.id.endsWith(s === 'a' ? '-tot-o' : '-tot-u'));
     return (
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-        <Stack direction="row" spacing={1} sx={{ width: 150, flexShrink: 0, alignItems: 'center', minWidth: 0 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: GAP }}>
+        <Stack direction="row" spacing={1} sx={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
           <TeamMark team={t} size={28} sport={game.sport} />
           <Typography noWrap sx={{ fontSize: 14.5, color: 'primary.dark' }}>{t.abbr} {t.name}</Typography>
         </Stack>
         {box(spread, sp, sp ? sp.short.split(' ').pop() : undefined)}
         {box(ml, mo)}
         {box(total, to, to ? `${to.side === 'under' ? 'U' : 'O'} ${to.line ?? to.short.slice(1)}` : undefined)}
-      </Stack>
+      </Box>
     );
   };
   return (
     <Box>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', px: 2, py: 1.5, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography sx={{ width: 150, fontSize: 13.5, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
-        {['Spread', 'Money', 'Total'].map((c) => <Caps key={c} sx={{ flex: 1, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
-      </Stack>
-      <Stack spacing={0.5} sx={{ px: 2, pt: 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: GAP, px: 2, py: 1.25, bgcolor: '#F5F8FC', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+        <Typography sx={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>{LEAGUE_SHORT[game.sport]}</Typography>
+        {['Spread', 'Money', 'Total'].map((c) => <Caps key={c} sx={{ width: COL, flexShrink: 0, textAlign: 'center', fontSize: 11 }}>{c}</Caps>)}
+      </Box>
+      <Stack spacing={0.5} sx={{ px: 2, pt: 1.25 }}>
         {side('a')}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', width: 150, pl: 0.75 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', width: `calc(100% - ${3 * 62 + 3 * 6}px)`, pl: 0.75 }}>
           <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>@</Typography>
           <Box sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
         </Stack>
