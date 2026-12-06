@@ -225,7 +225,7 @@ const TABS: { key: NavKey; label: string; Icon: typeof HomeOutlined }[] = [
 /** FanDuel's tab bar: outline icons, blue when chosen. `badge`: legs on today's card. */
 export function BottomNav({ value, onChange, badge = 0 }: { value: NavKey; onChange?: (k: NavKey) => void; badge?: number }) {
   return (
-    <Box component="nav" aria-label="Sections" sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', borderTop: 1, borderColor: TOKENS.border, bgcolor: 'background.default', pb: 2 }}>
+    <Box component="nav" aria-label="Sections" sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', borderTop: 1, borderColor: TOKENS.border, bgcolor: 'background.default', pb: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}>
       {TABS.map(({ key, label, Icon }) => {
         const on = key === value;
         return (

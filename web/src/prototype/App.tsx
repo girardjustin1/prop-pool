@@ -416,7 +416,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
     );
   }
   return (
-    <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', position: 'relative', pt: 'env(safe-area-inset-top)' }}>
+    <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', position: 'relative', pt: 'env(safe-area-inset-top)', bgcolor: 'navy.main' /* behind the phone's status bar */ }}>
       {screen}
       {overlays}
       {store.demo && <Fab size="small" aria-label="Prototype controls" onClick={() => setPanel(true)} sx={{ position: 'fixed', left: 8, top: 'calc(env(safe-area-inset-top) + 76px)', opacity: 0.6, width: 36, height: 36, minHeight: 36 }}><SettingsRounded /></Fab>}
