@@ -27,11 +27,14 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const dayET = (iso: string, plusDays = 0) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(new Date(iso).getTime() + plusDays * 86_400_000));
 
+/** Failed ESPN reads this run, by reason (HTTP status or error name), reported in the reply. */
+const failures: Record<string, number> = {};
 async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    return res.ok ? ((await res.json()) as T) : null;
-  } catch { return null; }
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; PropPool/1.0)' } });
+    if (!res.ok) { failures[`HTTP ${res.status}`] = (failures[`HTTP ${res.status}`] ?? 0) + 1; return null; }
+    return (await res.json()) as T;
+  } catch (e) { const k = (e as Error).name || 'Error'; failures[k] = (failures[k] ?? 0) + 1; return null; }
 }
 
 interface LegRow { id: string; card_id: string; pick: Pick & { game?: string } }
@@ -40,6 +43,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const now = new Date();
+  for (const k of Object.keys(failures)) delete failures[k];
 
   // One run at a time, at most every two minutes.
   const claim = await db.from('grade_runs').update({ claimed_at: now.toISOString() }).eq('id', 1)
@@ -54,7 +58,7 @@ Deno.serve(async (req) => {
 
   // Our games' teams (from the board cache), else the abbreviations in the pick's "AWAY @ HOME".
   const ids = [...new Set(legs.map((l) => l.pick.gameId))];
-  const { data: teamRows } = await db.rpc('board_teams', { p_ids: ids });
+  const { data: teamRows, error: teamError } = await db.rpc('board_teams', { p_ids: ids });
   const ours = new Map<string, { away: Team; home: Team; startsAt: string }>();
   for (const t of (teamRows ?? []) as { id: string; starts_at: string; away: Team; home: Team }[]) ours.set(t.id, { away: t.away, home: t.home, startsAt: t.starts_at });
   for (const l of legs) {
@@ -146,5 +150,6 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ ran: true, looked: legs.length, graded, settled, tally });
+  const espn = [...boards.values()].length;
+  return json({ ran: true, looked: legs.length, graded, settled, tally, games: ids.length, teams: ours.size, teamError: teamError?.message, scoreboards: espn, failures });
 });
