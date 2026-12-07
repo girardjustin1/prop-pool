@@ -35,6 +35,8 @@ if (typeof window !== 'undefined') {
 }
 /** How often the open app asks for FanDuel's board (the server reads TheRundown at most once a minute per sport). */
 const BOARD_POLL_MS = 60_000;
+/** How often an open app asks the grader to settle finished games (the grader runs at most every two minutes). */
+const GRADE_POLL_MS = 3 * 60_000;
 
 /** TheRundown's team abbreviations differ from ESPN's in places (Raiders LAS vs LV); use ours (logos, rosters). */
 const OUR_ABBR: Record<string, Record<string, string>> = {
@@ -84,14 +86,14 @@ const DEFAULT_NOTIFY: NotifySettings = { picks: true, lock: true, results: true,
 interface ProfileRow { id: string; name: string; handle: string; color: string; photo_url: string | null; bio: string | null; favorite_sports: string[]; favorite_teams: string[]; created_at: string }
 interface PoolRow { id: string; name: string; code: string; rules: Rules; created_by: string }
 interface MemberRow { pool_id: string; person_id: string; role: Role; joined_at: string }
-interface LegRow { id: string; card_id: string; person_id: string; pick: Pick; note: string | null; added_at: string; result: Leg['result'] }
+interface LegRow { id: string; card_id: string; person_id: string; pick: Pick; note: string | null; added_at: string; result: Leg['result']; grade_note?: string | null }
 interface CardRow { id: string; pool_id: string; date: string; status: Card['status']; published_at: string | null; published_by: string | null; name?: string | null; rules?: Partial<Rules> | null; created_by?: string | null; created_at?: string; sitting_out?: string[] | null; legs?: LegRow[] }
 
 const toPerson = (r: ProfileRow): Person => ({
   id: r.id, name: r.name, handle: r.handle, color: r.color, photoUrl: r.photo_url ?? undefined, bio: r.bio ?? undefined,
   favoriteSports: r.favorite_sports as Person['favoriteSports'], favoriteTeams: r.favorite_teams, joinedAt: todayET(new Date(r.created_at)),
 });
-const toLeg = (r: LegRow): Leg => ({ id: r.id, personId: r.person_id, pick: r.pick, note: r.note ?? undefined, addedAt: r.added_at, result: r.result });
+const toLeg = (r: LegRow): Leg => ({ id: r.id, personId: r.person_id, pick: r.pick, note: r.note ?? undefined, addedAt: r.added_at, result: r.result, gradeNote: r.grade_note ?? undefined });
 const toCard = (r: CardRow): Card => ({
   id: r.id, poolId: r.pool_id, date: r.date, status: r.status, publishedAt: r.published_at ?? undefined, publishedBy: r.published_by ?? undefined,
   name: r.name ?? undefined, rules: r.rules && Object.keys(r.rules).length ? r.rules : undefined, createdBy: r.created_by ?? undefined,
@@ -262,6 +264,24 @@ export function useLiveStore(): AppStore {
     const wake = () => { if (document.visibilityState === 'visible') get(); };
     document.addEventListener('visibilitychange', wake);
     return () => { stop = true; window.clearInterval(t); document.removeEventListener('visibilitychange', wake); };
+  }, [isLoaded, isSignedIn]);
+
+  // Grading: ask the grader to settle finished games, on sign-in and every few minutes while the app is on screen.
+  // Results arrive through the live feed like any other change. No group data goes in or out.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    const grade = () => {
+      if (document.visibilityState !== 'visible') return;
+      fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/grade`, {
+        method: 'POST',
+        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, 'Content-Type': 'application/json' },
+        body: '{}',
+      }).catch(() => undefined);
+    };
+    grade();
+    const t = window.setInterval(grade, GRADE_POLL_MS);
+    document.addEventListener('visibilitychange', grade);
+    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', grade); };
   }, [isLoaded, isSignedIn]);
 
   /** Run a database function; on refusal show its reason. Reloads either way. */

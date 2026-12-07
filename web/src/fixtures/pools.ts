@@ -95,6 +95,32 @@ export function leg(personId: string, selectionId: string, note?: string, result
   return { id: `leg-${++legN}`, personId, pick: pickOf(hit.game, hit.market, hit.selection), note, addedAt, result };
 }
 
+/**
+ * A made-up grader note that agrees with the sample pick's side and result ("Final 20–27", "11 assists", "1 TD").
+ * The real one comes from the `grade` Edge Function.
+ */
+export function sampleGradeNote(selectionId: string, result: LegResult): string | undefined {
+  const hit = findSelection(selectionId);
+  if (!hit || result === 'pending') return undefined;
+  const { market, selection: s } = hit;
+  const won = result === 'won', push = result === 'push';
+  if (market.type === 'moneyline' || market.type === 'spread') {
+    const mine = s.side === 'home' ? 1 : 0;
+    const [a, h] = push ? [24, 24] : (won ? mine === 1 : mine === 0) ? [20, 27] : [27, 20];
+    return `Final ${a}–${h}`;
+  }
+  if (market.type === 'total' && s.line !== undefined) {
+    const t = push ? s.line : Math.round(s.line + (won === (s.side !== 'under') ? 3 : -3));
+    return `Final ${Math.ceil(t / 2) + 1}–${Math.floor(t / 2) - 1} · ${t} total`;
+  }
+  const stat = (market.stat ?? market.name).toLowerCase();
+  if (s.side === 'yes') return won ? `1 ${stat.includes('touchdown') ? 'TD' : 'goal'}` : `0 ${stat.includes('touchdown') ? 'TDs' : 'goals'}`;
+  if (s.line === undefined) return undefined;
+  const n = push ? s.line : Math.max(0, Math.round(s.line + (won === (s.side !== 'under') ? 2 : -2)));
+  return `${n} ${stat}`;
+}
+const noted = (legs: Leg[]): Leg[] => legs.map((l) => ({ ...l, gradeNote: sampleGradeNote(l.pick.selectionId, l.result) }));
+
 const card = (id: string, status: Card['status'], legs: Leg[], extra: Partial<Card> = {}): Card => ({ id, poolId: 'sunday-sweat', date: TODAY, status, legs, ...extra });
 
 /** Today's Sunday Sweat card at each point in the day. */
@@ -142,29 +168,29 @@ export const CARDS = {
     leg('priya', 'nba-bos-nyk-tot-o', undefined, 'won'),
     leg('sam', 'nfl-det-min-tot-o', 'SNF shootout.', 'pending'),
   ], { publishedAt: '2026-12-06T17:56:00Z', publishedBy: 'alex' }),
-  lost: card('c-lost', 'settled', [
+  lost: card('c-lost', 'settled', noted([
     leg('marcus', 'nfl-buf-kc-sp-h', 'Mahomes at home in December. Easy.', 'won'),
     leg('dee', 'nba-den-okc-nikola-jokic-assists-o', 'Joker feeds when OKC doubles him.', 'won'),
     leg('tony', 'nfl-dal-phi-anytime-touchdown-saquon-barkley', undefined, 'won'),
     leg('alex', 'nhl-edm-tor-ml-a', 'McDavid line has been cooking.', 'lost'),
     leg('priya', 'nba-bos-nyk-tot-o', undefined, 'won'),
     leg('sam', 'nfl-det-min-tot-o', 'SNF shootout.', 'won'),
-  ], { publishedAt: '2026-12-06T17:56:00Z', publishedBy: 'alex' }),
-  won: card('c-won', 'settled', [
+  ]), { publishedAt: '2026-12-06T17:56:00Z', publishedBy: 'alex' }),
+  won: card('c-won', 'settled', noted([
     leg('marcus', 'nfl-buf-kc-sp-h', 'Mahomes at home in December. Easy.', 'won'),
     leg('dee', 'nba-den-okc-nikola-jokic-assists-o', 'Joker feeds when OKC doubles him.', 'won'),
     leg('tony', 'nfl-dal-phi-anytime-touchdown-saquon-barkley', undefined, 'won'),
     leg('alex', 'nhl-edm-tor-ml-a', 'McDavid line has been cooking.', 'won'),
     leg('priya', 'nba-bos-nyk-tot-o', undefined, 'push'),
     leg('sam', 'nfl-det-min-tot-o', 'SNF shootout.', 'won'),
-  ], { publishedAt: '2026-12-06T17:56:00Z', publishedBy: 'alex' }),
+  ]), { publishedAt: '2026-12-06T17:56:00Z', publishedBy: 'alex' }),
 } satisfies Record<string, Card>;
 
 /** A past card: legs from today's sample board, moved back to `date` so kickoffs line up. */
 function pastCard(id: string, date: string, legs: [string, string, LegResult, string?][]): Card {
   const shift = Date.parse(`${TODAY}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`);
   const built = legs.map(([personId, sel, result, note]) => {
-    const l = leg(personId, sel, note, result, new Date(Date.parse('2026-12-06T14:20:00Z') - shift).toISOString());
+    const l = { ...leg(personId, sel, note, result, new Date(Date.parse('2026-12-06T14:20:00Z') - shift).toISOString()), gradeNote: sampleGradeNote(sel, result) };
     l.pick = { ...l.pick, startsAt: new Date(Date.parse(l.pick.startsAt) - shift).toISOString() };
     return l;
   });

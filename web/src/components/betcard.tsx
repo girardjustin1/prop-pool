@@ -61,7 +61,7 @@ export function RailLeg({ leg, person, isMe, last, closed = false }: { leg: Leg;
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3, color: 'text.primary' }}>{p.label}</Typography>
           <Caps sx={{ display: 'block', mt: 0.25 }}>{isMe ? 'You' : person.name.split(' ')[0]} · {p.marketName}</Caps>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{p.game} · {fmtTime(p.startsAt)} ET</Typography>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>{p.game} · {leg.result !== 'pending' && leg.gradeNote ? leg.gradeNote : `${fmtTime(p.startsAt)} ET`}</Typography>
           {leg.note && <Typography sx={{ fontSize: 13, color: 'text.tertiary', mt: 0.25 }}>“{leg.note}”</Typography>}
         </Box>
         <Box sx={{ textAlign: 'right', flexShrink: 0 }}>

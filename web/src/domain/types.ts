@@ -155,6 +155,8 @@ export interface Leg {
   note?: string;
   addedAt: string;
   result: LegResult;
+  /** The grader's note once settled: "Final 117–110", "35 points", "didn't play: no action". */
+  gradeNote?: string;
 }
 
 /**
