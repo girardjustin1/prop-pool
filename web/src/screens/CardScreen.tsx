@@ -52,6 +52,8 @@ export interface CardScreenProps extends TabChrome {
   onNewCard?: () => void;
   /** Take someone off this card (they sit it out) or put them back. */
   onSetOut?: (personId: string, out: boolean) => void;
+  /** Make someone an organizer or a member (organizers only). */
+  onSetRole?: (personId: string, role: 'organizer' | 'member') => void;
   /** Delete this card (open cards; organizers or whoever started it). */
   onDeleteCard?: () => void;
   /** Open with a crew member's sheet showing (stories). */
@@ -228,6 +230,7 @@ export function CardScreen(p: CardScreenProps) {
         onProfile={p.onPerson && crewMember ? () => p.onPerson?.(crewMember.person.id) : undefined}
         onNudge={open && crewMember ? () => nudge(crewMember.person.id) : undefined}
         onSetOut={crewMember ? (out) => p.onSetOut?.(crewMember.person.id, out) : undefined}
+        onSetRole={organizer && p.onSetRole && crewMember ? (role) => p.onSetRole?.(crewMember.person.id, role) : undefined}
       />
       <Sheet
         open={deleteOpen}

@@ -360,6 +360,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
         onPerson={(id) => push({ kind: 'profile', personId: id })}
         onRules={() => push({ kind: 'rules' })}
         onNudge={(id) => setShare({ nudge: id })}
+        onSetRole={(id, role) => { actions.setRole(id, role); setToast(`${personOf(id).name.split(' ')[0]} is ${role === 'organizer' ? 'an organizer' : 'a member'} now`); }}
         onSetOut={(id, out) => {
           actions.setOut(id, out);
           const who = id === s.me ? null : personOf(id).name.split(' ')[0];
@@ -434,11 +435,12 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
         />
       )}
       <MemberSheet
+        key={member ?? 'none'}
         person={member ? personOf(member) : null}
         role={pool.members.find((m) => m.personId === member)?.role ?? 'member'}
         onClose={() => setMember(null)}
-        onRole={(r) => { if (member) actions.setRole(member, r); setMember(null); }}
-        onRemove={() => { if (member) actions.removeMember(member); setMember(null); }}
+        onRole={(r) => { if (member) { actions.setRole(member, r); setToast(`${personOf(member).name.split(' ')[0]} is ${r === 'organizer' ? 'an organizer' : 'a member'} now`); } setMember(null); }}
+        onRemove={() => { if (member) { actions.removeMember(member); setToast(`${personOf(member).name.split(' ')[0]} was removed`); } setMember(null); }}
       />
       {store.demo && !framed && <Sheet open={panel} onClose={() => setPanel(false)} title="Prototype controls"><Panel store={store} onInviteDemo={inviteDemo} /></Sheet>}
       {/* Clerk's bot check for new sign-ups renders here when it needs to. */}

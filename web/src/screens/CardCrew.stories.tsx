@@ -20,7 +20,7 @@ type S = StoryObj;
 const LATE: Card = { ...CARDS.filling, id: 'c-late', name: 'NBA moar', createdBy: 'dee' };
 const TODAY = [{ ...CARDS.published, id: 'c-early', name: 'Early window' }, LATE];
 const OUT: Card = { ...LATE, sittingOut: ['sam', 'priya'], legs: LATE.legs.filter((l) => l.personId !== 'sam' && l.personId !== 'priya') };
-const actions = { onSetOut: fn(), onDeleteCard: fn(), onNudge: fn(), onPerson: fn(), onShare: fn(), cards: TODAY, onPickCard: fn(), onNewCard: fn() };
+const actions = { onSetRole: fn(), onSetOut: fn(), onDeleteCard: fn(), onNudge: fn(), onPerson: fn(), onShare: fn(), cards: TODAY, onPickCard: fn(), onNewCard: fn() };
 const screen = (c: Card, extra: Partial<Parameters<typeof CardScreen>[0]> = {}) => () => <CardScreen {...base} {...actions} card={c} {...extra} />;
 
 // ---- The crew row --------------------------------------------------------------------------------

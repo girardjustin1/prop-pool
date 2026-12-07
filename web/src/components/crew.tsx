@@ -17,6 +17,8 @@ import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRound
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
+import StarRounded from '@mui/icons-material/StarRounded';
+import StarOutlineRounded from '@mui/icons-material/StarOutlineRounded';
 import { useState } from 'react';
 import type { Leg, Person } from '../domain/types';
 import { fmtPrice } from '../domain/odds';
@@ -143,7 +145,7 @@ function SheetRow({ icon, label, detail, danger = false, onClick }: { icon: Reac
  * off the card (they sit it out: not waited on, not a missed card, their pick comes off); anyone can sit out
  * themselves; a nudge goes out as a text from your own phone.
  */
-export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, onProfile, onNudge, onSetOut, confirming: confirmingAtFirst = false }: {
+export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, onProfile, onNudge, onSetOut, onSetRole, confirming: confirmingAtFirst = false }: {
   member: CrewMember | null;
   open: boolean;
   /** "NBA moar", or "today’s card". */
@@ -155,6 +157,8 @@ export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, on
   /** Text them a nudge (only offered while they haven't picked). */
   onNudge?: () => void;
   onSetOut?: (out: boolean) => void;
+  /** Make them an organizer (the group's admins) or a member again. Offered to organizers, for someone else. */
+  onSetRole?: (role: 'organizer' | 'member') => void;
   /** Open on the "take off" confirmation (stories). */
   confirming?: boolean;
 }) {
@@ -199,6 +203,9 @@ export function CrewPersonSheet({ member, open, cardName, canSetOut, onClose, on
         {onNudge && !member.isMe && !member.out && !done && <SheetRow icon={<ChatBubbleOutlineRounded />} label={`Nudge ${first}`} detail="Texts them the card from your phone" onClick={() => { onNudge(); close(); }} />}
         {canSetOut && !member.out && <SheetRow danger icon={<PersonRemoveOutlined />} label={member.isMe ? 'Sit this card out' : `Take ${first} off this card`} detail={member.isMe ? 'You won’t be waited on' : 'They won’t be waited on or marked missed'} onClick={() => setConfirming(true)} />}
         {canSetOut && member.out && <SheetRow icon={<PersonAddAlt1Outlined />} label={member.isMe ? 'I’m in after all' : `Put ${first} back on`} detail={member.isMe ? 'Back on the card, waiting on your pick' : 'Back on the card, waiting on their pick'} onClick={() => { onSetOut?.(false); close(); }} />}
+        {onSetRole && !member.isMe && (member.organizer
+          ? <SheetRow icon={<StarOutlineRounded />} label={`Make ${first} a member`} detail="They stop being an organizer" onClick={() => { onSetRole('member'); close(); }} />
+          : <SheetRow icon={<StarRounded sx={{ color: 'pending.main' }} />} label={`Make ${first} an organizer`} detail="Organizers lock cards, set the rules and run the crew" onClick={() => { onSetRole('organizer'); close(); }} />)}
         {onProfile && <SheetRow icon={<PersonOutlineRounded />} label={member.isMe ? 'Your profile' : `${first}’s profile`} onClick={() => { onProfile(); close(); }} />}
       </Stack>
     </Sheet>

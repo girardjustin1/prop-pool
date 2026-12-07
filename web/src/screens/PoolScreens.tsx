@@ -77,11 +77,17 @@ export function PoolScreen(p: PoolScreenProps) {
       {/* Instacart's family row: everyone, their role, then "+ Add member". */}
       <Stack direction="row" spacing={1} sx={{ px: 1.5, pb: 1, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
         {members.map((m) => (
-          <Stack key={m.personId} sx={{ width: 76, alignItems: 'center', flexShrink: 0 }}>
+          <ButtonBase
+            key={m.personId}
+            disabled={!(organizer && m.personId !== p.me && p.onMember)}
+            onClick={() => p.onMember?.(m.personId)}
+            aria-label={`${p.personOf(m.personId).name}, ${m.role}`}
+            sx={{ flexDirection: 'column', width: 76, alignItems: 'center', flexShrink: 0, borderRadius: 2, py: 0.5 }}
+          >
             <PersonAvatar person={p.personOf(m.personId)} size={56} />
             <Typography noWrap sx={{ mt: 0.75, fontSize: 14, fontWeight: 600, maxWidth: 74 }}>{m.personId === p.me ? 'You' : p.personOf(m.personId).name.split(' ')[0]}</Typography>
             <Typography sx={{ fontSize: 12, color: m.role === 'organizer' ? 'pending.main' : 'text.secondary' }}>{m.role === 'organizer' ? 'Organizer' : 'Member'}</Typography>
-          </Stack>
+          </ButtonBase>
         ))}
         <ButtonBase onClick={p.onInvite} sx={{ flexDirection: 'column', width: 76, flexShrink: 0, borderRadius: 2 }}>
           <Box sx={{ width: 56, height: 56, borderRadius: '50%', bgcolor: 'background.panel', color: 'navy.main', display: 'grid', placeItems: 'center' }}><AddRounded sx={{ fontSize: 28 }} /></Box>
@@ -119,7 +125,7 @@ export function PoolScreen(p: PoolScreenProps) {
         {organizer && <Button fullWidth variant="outlined" onClick={p.onRules} sx={{ mt: 1.5 }}>Edit rules</Button>}
       </Box>
 
-      <SectionTitle aside={organizer ? 'Tap a friend to change their role' : undefined}>Members</SectionTitle>
+      <SectionTitle aside={organizer ? 'Tap a friend to make them an organizer or remove them' : undefined}>Members</SectionTitle>
       <Panel>
       {members.map((m) => {
         const person = p.personOf(m.personId);
@@ -212,17 +218,33 @@ export function DeleteGroupSheet({ open, pool, cards, typed: typedAtFirst = '', 
   );
 }
 
-/** An organizer's actions on a member: make organizer / member, remove. */
-export function MemberSheet({ person, role, onClose, onRole, onRemove }: { person: Person | null; role: Role; onClose?: () => void; onRole?: (r: Role) => void; onRemove?: () => void }) {
+/** An organizer's actions on a member: make organizer / member, remove from the group (asks first). */
+export function MemberSheet({ person, role, onClose, onRole, onRemove, confirming: confirmingAtFirst = false }: { person: Person | null; role: Role; onClose?: () => void; onRole?: (r: Role) => void; onRemove?: () => void; confirming?: boolean }) {
+  const [confirming, setConfirming] = useState(confirmingAtFirst);
   if (!person) return null;
+  const first = person.name.split(' ')[0];
+  const close = () => { setConfirming(false); onClose?.(); };
+  if (confirming) {
+    return (
+      <Sheet open onClose={close} title={`Remove ${first} from the group?`}
+        footer={
+          <Stack spacing={1}>
+            <Button fullWidth variant="contained" color="loss" onClick={() => { setConfirming(false); onRemove?.(); }} sx={{ minHeight: 52, fontSize: 16 }}>Remove {first}</Button>
+            <Button fullWidth onClick={() => setConfirming(false)} sx={{ minHeight: 44 }}>Keep {first}</Button>
+          </Stack>
+        }>
+        <Typography sx={{ fontSize: 15, mb: 1 }}>{first} won’t see the group’s cards or add picks. Their past picks stay on old cards, so the record doesn’t change. They can rejoin with the invite link.</Typography>
+      </Sheet>
+    );
+  }
   return (
-    <Sheet open onClose={onClose} title={person.name}>
+    <Sheet open onClose={close} title={person.name}>
       <Stack spacing={1}>
-        <Button variant="outlined" onClick={() => onRole?.(role === 'organizer' ? 'member' : 'organizer')}>
-          {role === 'organizer' ? 'Make a member' : 'Make an organizer'}
+        <Button variant="outlined" onClick={() => onRole?.(role === 'organizer' ? 'member' : 'organizer')} startIcon={role === 'organizer' ? undefined : <StarRounded sx={{ color: 'pending.main' }} />}>
+          {role === 'organizer' ? `Make ${first} a member` : `Make ${first} an organizer`}
         </Button>
-        <Typography variant="caption" color="text.secondary">Organizers set the card rules, close picks and publish the card.</Typography>
-        <Button color="loss" onClick={onRemove}>Remove from pool</Button>
+        <Typography variant="caption" color="text.secondary">Organizers lock cards, set the rules and run the crew. A group can have more than one.</Typography>
+        <Button color="loss" onClick={() => setConfirming(true)}>Remove from group</Button>
       </Stack>
     </Sheet>
   );

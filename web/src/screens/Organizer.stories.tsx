@@ -11,3 +11,4 @@ type S = StoryObj;
 export const Rules: S = { name: 'Card rules', render: () => <RulesScreen rules={pool.rules} poolName={pool.name} onBack={fn()} onSave={fn()} /> };
 export const CreatePool: S = { name: 'New pool', render: () => <RulesScreen creating rules={DEFAULT_RULES} onBack={fn()} onSave={fn()} /> };
 export const Member: S = { name: 'Member actions', render: () => <><PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} /><MemberSheet person={personById('dee')} role="member" onClose={fn()} onRole={fn()} onRemove={fn()} /></> };
+export const RemoveConfirm: S = { name: 'Member actions · remove asks first', render: () => <><PoolScreen pool={pool} today={CARDS.filling} me={ME} personOf={personById} /><MemberSheet person={personById('dee')} role="member" confirming onClose={fn()} onRole={fn()} onRemove={fn()} /></> };
