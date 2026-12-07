@@ -234,6 +234,7 @@ export function useLiveStore(): AppStore {
         soon();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_members' }, soon)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pools' }, soon)
       .subscribe((status) => setLive(status === 'SUBSCRIBED' ? 'live' : status === 'CLOSED' ? 'connecting' : 'offline'));
     const poll = window.setInterval(load, SAFETY_POLL_MS);
     const wake = () => { if (document.visibilityState === 'visible') load(); };
@@ -487,6 +488,8 @@ export function useLiveStore(): AppStore {
         const done = await call('delete_pool', { p_pool: gone });
         if (done !== undefined) setLocal((l) => (l.poolId === gone ? { ...l, poolId: '', cardId: undefined } : l));
       },
+      /** Rename the group being viewed (organizers). */
+      renamePool: async (name: string) => { await call('rename_pool', { p_pool: pool.id, p_name: name }); },
       /** Leave the group being viewed. */
       leavePool: async () => {
         const gone = pool.id;

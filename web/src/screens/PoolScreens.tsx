@@ -16,6 +16,7 @@ import RemoveRounded from '@mui/icons-material/RemoveRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import StarRounded from '@mui/icons-material/StarRounded';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import type { MarketType, Person, Pool, Role, Rules, Sport } from '../domain/types';
 import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, describeRules, roleOf, sameName } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
@@ -46,10 +47,12 @@ export interface PoolScreenProps extends TabChrome {
   onDeleteGroup?: () => void;
   /** Leave the group. */
   onLeaveGroup?: () => void;
+  /** Rename the group (organizers). */
+  onRename?: (name: string) => void;
   /** Cards the group has played before today, for the delete warning. */
   pastCards?: number;
   /** Open on a confirmation (stories). */
-  confirm?: 'delete' | 'leave';
+  confirm?: 'delete' | 'leave' | 'rename';
   /** What's typed in the delete confirmation (stories). */
   typed?: string;
 }
@@ -67,13 +70,16 @@ function Row({ children, onClick, end }: { children: ReactNode; onClick?: () => 
 
 export function PoolScreen(p: PoolScreenProps) {
   const organizer = roleOf(p.pool, p.me) === 'organizer';
-  const [confirm, setConfirm] = useState<'delete' | 'leave' | null>(p.confirm ?? null);
+  const [confirm, setConfirm] = useState<'delete' | 'leave' | 'rename' | null>(p.confirm ?? null);
   const leave = canLeave(p.pool, p.me);
   const cardsTotal = (p.pastCards ?? 0) + (p.cards?.length ?? 1);
   const members = [...p.pool.members].sort((a, b) => (a.role === b.role ? 0 : a.role === 'organizer' ? -1 : 1));
   return (
     <Screen top={<AppHeader title="Group" right={<HeaderRight pool={p.pool} me={p.personOf(p.me)} chrome={p} />} />} bottom={<TabBottom tab="group" pool={p.pool} card={p.today} chrome={p} personOf={p.personOf} />}>
-      <SectionTitle aside={`${p.pool.members.length} ${p.pool.members.length === 1 ? 'friend' : 'friends'} · code ${p.pool.code}`}>{p.pool.name}</SectionTitle>
+      <SectionTitle
+        aside={`${p.pool.members.length} ${p.pool.members.length === 1 ? 'friend' : 'friends'} · code ${p.pool.code}`}
+        action={organizer && p.onRename ? <SmallPill onClick={() => setConfirm('rename')} icon={<EditOutlined sx={{ fontSize: 18 }} />}>Rename</SmallPill> : undefined}
+      >{p.pool.name}</SectionTitle>
       {/* Instacart's family row: everyone, their role, then "+ Add member". */}
       <Stack direction="row" spacing={1} sx={{ px: 1.5, pb: 1, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
         {members.map((m) => (
@@ -163,6 +169,7 @@ export function PoolScreen(p: PoolScreenProps) {
         </Stack>
       )}
 
+      <RenameGroupSheet key={`rename-${confirm === 'rename'}`} open={confirm === 'rename'} name={p.pool.name} onClose={() => setConfirm(null)} onSave={(n) => { setConfirm(null); p.onRename?.(n); }} />
       <DeleteGroupSheet key={`delete-${confirm === 'delete'}`} open={confirm === 'delete'} pool={p.pool} cards={cardsTotal} typed={p.typed} onClose={() => setConfirm(null)} onDelete={() => { setConfirm(null); p.onDeleteGroup?.(); }} />
       <Sheet
         open={confirm === 'leave'}
@@ -179,6 +186,32 @@ export function PoolScreen(p: PoolScreenProps) {
         <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1 }}>To come back, ask a friend for the invite link or the code {p.pool.code}.</Typography>
       </Sheet>
     </Screen>
+  );
+}
+
+/** Rename the group (organizers): 2 to 32 letters. Everyone sees the new name; the invite code stays. */
+export function RenameGroupSheet({ open, name, onClose, onSave }: { open: boolean; name: string; onClose: () => void; onSave: (name: string) => void }) {
+  const [value, setValue] = useState(name);
+  const clean = value.replace(/\s+/g, ' ').trim();
+  const ok = clean.length >= 2 && clean.length <= 32 && clean !== name;
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Rename the group"
+      footer={<Button fullWidth variant="contained" disabled={!ok} onClick={() => onSave(clean)} sx={{ minHeight: 52, fontSize: 16 }}>Save name</Button>}
+    >
+      <InputBase
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && ok) onSave(clean); }}
+        placeholder="Group name"
+        inputProps={{ 'aria-label': 'Group name', maxLength: 32, autoComplete: 'off' }}
+        sx={{ width: '100%', px: 1.5, minHeight: 48, borderRadius: 2, border: 1.5, borderColor: 'divider', fontSize: 17, fontWeight: 600 }}
+      />
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 1, mb: 1 }}>Everyone in the group sees the new name. The invite link and code stay the same.</Typography>
+    </Sheet>
   );
 }
 

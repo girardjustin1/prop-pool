@@ -455,6 +455,15 @@ export function useProtoStore() {
           x.cardId = undefined;
           return x;
         }, 'Only an organizer can delete the group.'),
+      /** Rename the group being viewed (organizers). */
+      renamePool: (name: string) =>
+        update((x) => {
+          const p = poolOf(x);
+          const clean = name.replace(/\s+/g, ' ').trim();
+          if (!canDeletePool(p, x.me) || clean.length < 2 || clean.length > 32) return null;
+          p.name = clean;
+          return x;
+        }, 'Only an organizer can rename the group.'),
       /** Leave the group being viewed (their past picks stay). */
       leavePool: () =>
         update((x) => {

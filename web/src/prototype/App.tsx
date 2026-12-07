@@ -338,6 +338,7 @@ export function App({ framed: framedProp, store }: { framed?: boolean; store: Ap
   } else if (tab === 'group') {
     screen = <PoolScreen {...chrome} pool={pool} today={card} cards={todayCards} me={s.me} personOf={personOf} onRules={() => push({ kind: 'rules' })} onInvite={() => setShare('group')} onMember={setMember} onOpenCard={(id) => { actions.selectCard(id); setTab('card'); }} onNewCard={() => setNewCard(true)} pastCards={history.length}
       onDeleteGroup={() => { const name = pool.name; actions.deletePool(); setTab('card'); setToast(`${name} deleted`); }}
+      onRename={(name) => { actions.renamePool(name); setToast(`Renamed to ${name}`); }}
       onLeaveGroup={() => { const name = pool.name; actions.leavePool(); setTab('card'); setToast(`You left ${name}`); }} />;
   } else {
     screen = (
