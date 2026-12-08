@@ -19,6 +19,8 @@ describe('what to look up for a leg', () => {
     expect(wantOf(pick({ label: 'Carnell Tate Over 51.5 receiving yards' }))).toEqual({ market: 'player_reception_yds', outcome: 'Over', player: 'Carnell Tate', point: 51.5 });
     expect(wantOf(pick({ sport: 'NBA', label: 'Nikola Jokic 10+ assists' }))).toEqual({ market: 'player_assists_alternate', outcome: 'Over', player: 'Nikola Jokic', point: 9.5 });
     expect(wantOf(pick({ sport: 'NBA', label: 'Nikola Jokic Under 29.5 pts + reb + ast' }))).toEqual({ market: 'player_points_rebounds_assists', outcome: 'Under', player: 'Nikola Jokic', point: 29.5 });
+    expect(wantOf(pick({ sport: 'NBA', label: 'Dyson Daniels 2+ steals' }))).toEqual({ market: 'player_steals_alternate', outcome: 'Over', player: 'Dyson Daniels', point: 1.5 });
+    expect(wantOf(pick({ sport: 'NBA', label: 'Mitchell Robinson Over 1.5 blocks' }))).toEqual({ market: 'player_blocks', outcome: 'Over', player: 'Mitchell Robinson', point: 1.5 });
     expect(wantOf(pick({ sport: 'NHL', label: 'Connor McDavid anytime goal' }))).toEqual({ market: 'player_goal_scorer_anytime', outcome: 'Yes', player: 'Connor McDavid' });
     expect(wantOf(pick({ sport: 'EPL', label: 'Bukayo Saka 1+ shots on target' }))).toEqual({ market: 'player_shots_on_target', outcome: 'Over', player: 'Bukayo Saka', point: 0.5 });
   });

@@ -74,9 +74,9 @@ describe('team bets', () => {
 
 describe('box scores', () => {
   const nba = espnBox('NBA', { boxscore: { players: [{ statistics: [{
-    keys: ['minutes', 'points', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', 'rebounds', 'assists', 'plusMinus'],
+    keys: ['minutes', 'points', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', 'rebounds', 'assists', 'steals', 'blocks', 'plusMinus'],
     athletes: [
-      { athlete: { id: '1', displayName: 'Luka Dončić' }, stats: ['36', '35', '4-11', '8', '9', '-6'] },
+      { athlete: { id: '1', displayName: 'Luka Dončić' }, stats: ['36', '35', '4-11', '8', '9', '1', '0', '-6'] },
       { athlete: { id: '2', displayName: 'Bench Guy' }, stats: [], didNotPlay: true },
     ],
   }] }] } });
@@ -94,6 +94,9 @@ describe('box scores', () => {
     expect(g('Luka Doncic Over 9 assists')).toEqual({ result: 'push', note: '9 assists' });
     expect(g('Luka Doncic 5+ threes')).toEqual({ result: 'lost', note: '4 threes' });
     expect(g('Luka Doncic Over 50.5 pts + reb + ast')).toEqual({ result: 'won', note: '52 pts + reb + ast' });
+    expect(g('Luka Doncic 1+ steals')).toEqual({ result: 'won', note: '1 steal' });
+    expect(g('Luka Doncic 2+ steals')).toEqual({ result: 'lost', note: '1 steal' });
+    expect(g('Luka Doncic Under 0.5 blocks')).toEqual({ result: 'won', note: '0 blocks' });
     expect(g('Bench Guy Over 10.5 points')).toEqual({ result: 'push', note: "Bench Guy didn't play: no action" });
   });
 

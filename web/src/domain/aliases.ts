@@ -73,7 +73,7 @@ export const TEAM_ALIASES: Record<string, { city: string; aliases: string[] }> =
 };
 
 export type StatKey =
-  | 'points' | 'rebounds' | 'assists' | 'threes' | 'blocks'
+  | 'points' | 'rebounds' | 'assists' | 'threes' | 'blocks' | 'steals'
   | 'passing yards' | 'rushing yards' | 'receiving yards' | 'yards' | 'receptions'
   | 'touchdown' | 'goal' | 'shots on goal'
   | 'moneyline' | 'spread' | 'total';
@@ -93,6 +93,7 @@ export const STAT_PHRASES: [string, StatKey][] = [
   ['assists', 'assists'], ['assist', 'assists'], ['asts', 'assists'], ['ast', 'assists'], ['dimes', 'assists'],
   ['made threes', 'threes'], ['threes', 'threes'], ['three pointers', 'threes'], ['3s', 'threes'], ['3pm', 'threes'], ['3pt', 'threes'], ['3pts', 'threes'], ['triples', 'threes'],
   ['blocks', 'blocks'], ['block', 'blocks'], ['blk', 'blocks'], ['swats', 'blocks'],
+  ['steals', 'steals'], ['steal', 'steals'], ['stl', 'steals'],
   ['moneyline', 'moneyline'], ['money line', 'moneyline'], ['ml', 'moneyline'], ['to win', 'moneyline'], ['win', 'moneyline'],
   ['puck line', 'spread'], ['spread', 'spread'], ['ats', 'spread'], ['handicap', 'spread'],
   ['totals', 'total'], ['total', 'total'],
@@ -100,7 +101,7 @@ export const STAT_PHRASES: [string, StatKey][] = [
 
 /** A display name for a stat key. */
 export const STAT_LABEL: Record<StatKey, string> = {
-  points: 'Points', rebounds: 'Rebounds', assists: 'Assists', threes: 'Threes', blocks: 'Blocks',
+  points: 'Points', rebounds: 'Rebounds', assists: 'Assists', threes: 'Threes', blocks: 'Blocks', steals: 'Steals',
   'passing yards': 'Passing yards', 'rushing yards': 'Rushing yards', 'receiving yards': 'Receiving yards', yards: 'Yards', receptions: 'Receptions',
   touchdown: 'Anytime touchdown', goal: 'Anytime goal', 'shots on goal': 'Shots on goal',
   moneyline: 'Moneyline', spread: 'Spread', total: 'Totals',

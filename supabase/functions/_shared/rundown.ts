@@ -46,7 +46,7 @@ export const FANDUEL = '23';
 /** The sports Prop Pool shows, their TheRundown ids, and the markets asked for. */
 export const SPORTS: Record<Sport, { id: number; label: string; main: number[]; full: number[] }> = {
   NFL: { id: 2, label: 'NFL', main: [1, 2, 3, 51, 52, 53, 55, 57, 58], full: [2, 3, 51, 53, 57, 58] },
-  NBA: { id: 4, label: 'NBA', main: [1, 2, 3, 29, 35, 38, 39, 93], full: [2, 3, 29, 35, 38, 39, 93] },
+  NBA: { id: 4, label: 'NBA', main: [1, 2, 3, 29, 35, 38, 39, 93, 34, 98], full: [2, 3, 29, 35, 38, 39, 93, 34, 98] },
   NHL: { id: 6, label: 'NHL', main: [1, 2, 3, 86, 97], full: [2, 3, 86, 97] },
   // College: game lines and alternates only. Many states (Massachusetts among them) ban college player props.
   NCAAB: { id: 5, label: 'NCAAB', main: [1, 2, 3], full: [2, 3] },
@@ -68,6 +68,8 @@ const PROPS: Record<number, { stat: string; kind: 'ou' | 'yes' | 'goals'; say?: 
   39: { stat: 'Assists', kind: 'ou' },
   38: { stat: 'Threes', kind: 'ou' },
   93: { stat: 'Pts + Reb + Ast', kind: 'ou' },
+  34: { stat: 'Steals', kind: 'ou' },
+  98: { stat: 'Blocks', kind: 'ou' },
   51: { stat: 'Passing yards', kind: 'ou' },
   52: { stat: 'Passing TDs', kind: 'ou' },
   53: { stat: 'Rushing yards', kind: 'ou' },

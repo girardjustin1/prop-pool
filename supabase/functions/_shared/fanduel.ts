@@ -27,7 +27,7 @@ export const ODDS_SPORT: Record<Sport, string> = {
 /** Board stat (lower case, as in the leg's label) → The Odds API's player market. Alternates add `_alternate`. */
 const STAT: Partial<Record<Sport, Record<string, string>>> = {
   NFL: { 'passing yards': 'player_pass_yds', 'passing tds': 'player_pass_tds', 'rushing yards': 'player_rush_yds', 'receiving yards': 'player_reception_yds', receptions: 'player_receptions' },
-  NBA: { points: 'player_points', rebounds: 'player_rebounds', assists: 'player_assists', threes: 'player_threes', 'pts + reb + ast': 'player_points_rebounds_assists' },
+  NBA: { points: 'player_points', rebounds: 'player_rebounds', assists: 'player_assists', threes: 'player_threes', 'pts + reb + ast': 'player_points_rebounds_assists', steals: 'player_steals', blocks: 'player_blocks' },
   NHL: { 'shots on goal': 'player_shots_on_goal', goals: 'player_goals' },
 };
 /** Yes-bets ("Allen anytime touchdown"): the label's ending → market (outcome "Yes", or Over 0.5 for shots). */
