@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parlayAmerican, payout, toAmerican, toDecimal } from './odds';
-import { canAdd, canPublish, lockTime, pickOf, slotsLeft, waitingOn } from './rules';
+import { canAdd, canPublish, describeRules, lockTime, pickOf, slotsLeft, waitingOn } from './rules';
 import { search } from './search';
 import { GAMES, findSelection } from '../fixtures/games';
 import { CARDS, ME, NOW, POOLS } from '../fixtures/pools';
@@ -83,6 +83,13 @@ describe('rules', () => {
     expect(canPublish(CARDS.full, pool, ME)).toEqual({ ok: true });
     expect(canPublish(CARDS.full, pool, 'dee').ok).toBe(false);
     expect(canPublish(CARDS.empty, pool, ME).ok).toBe(false);
+  });
+  it('lets anyone in the group lock when the group says so, still with two legs or more', () => {
+    const open = { ...pool, rules: { ...pool.rules, anyoneLocks: true } };
+    expect(canPublish(CARDS.full, open, 'dee')).toEqual({ ok: true });
+    expect(canPublish(CARDS.full, open, 'stranger').ok).toBe(false);
+    expect(canPublish(CARDS.empty, open, 'dee').ok).toBe(false);
+    expect(describeRules(open.rules)).toContain('Anyone in the group locks the card');
   });
 });
 

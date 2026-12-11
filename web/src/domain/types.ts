@@ -135,6 +135,8 @@ export interface Rules {
   maxPrice: number | null;
   /** No two legs from the same game (FanDuel's normal parlays won't take correlated legs from one game). */
   oneLegPerGame: boolean;
+  /** Who can lock a card: organizers only (unset or false), or anyone in the group. A group rule; cards don't change it. */
+  anyoneLocks?: boolean;
 }
 
 export interface Pool {

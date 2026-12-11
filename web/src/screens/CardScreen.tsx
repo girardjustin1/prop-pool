@@ -14,7 +14,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import type { Card, Game, Person, Pool } from '../domain/types';
-import { canDeleteCard, canPublish, canSetOut, cardName, cardRuleChanges, isOut, legsBy, lockTime, onCard, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
+import { canDeleteCard, canLockCards, canPublish, canSetOut, cardName, cardRuleChanges, isOut, legsBy, lockTime, onCard, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
 import { CardSwitcher } from '../components/cards';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
@@ -86,6 +86,7 @@ export function CardScreen(p: CardScreenProps) {
   const [deleteOpen, setDeleteOpen] = useState(p.deleteOpen ?? false);
   const r = pool.rules;
   const organizer = roleOf(pool, me) === 'organizer';
+  const locker = canLockCards(pool, me);
   const open = card.status === 'open';
   const building = card.status === 'open' || card.status === 'locked';
   const left = slotsLeft(card, pool, me);
@@ -132,7 +133,7 @@ export function CardScreen(p: CardScreenProps) {
   const waitingNames = waiting.map((id) => personOf(id).name.split(' ')[0]);
 
   let action;
-  if (organizer) {
+  if (locker) {
     action = (
       <>
         {open && left > 0
@@ -161,7 +162,7 @@ export function CardScreen(p: CardScreenProps) {
       <DeadlineRow
         text={open
           ? r.lock.kind === 'manual'
-            ? (organizer ? 'You lock the card when everyone’s in' : 'An organizer locks the card when everyone’s in')
+            ? (locker ? (pool.rules.anyoneLocks ? 'Anyone can lock the card when everyone’s in' : 'You lock the card when everyone’s in') : 'An organizer locks the card when everyone’s in')
             : lock ? `Picks close ${fmtTime(lock)} ET · in ${fmtUntil(lock, now)}` : 'Picks close when the first game starts'
           : `Picks closed${lock ? ` at ${fmtTime(lock)} ET` : ''}`}
         onEdit={organizer ? p.onRules : undefined}

@@ -162,8 +162,12 @@ export function canAdd(card: Card, pool: Pool, personId: string, pick: Pick, now
 }
 
 /** Can this person lock the card (make its legs final)? Organizers only, with at least two legs. */
+/** Can `personId` lock cards in this group? Organizers always; everyone in it when the group's rules say anyone can. */
+export const canLockCards = (pool: Pool, personId: string) =>
+  roleOf(pool, personId) === 'organizer' || (!!pool.rules.anyoneLocks && pool.members.some((m) => m.personId === personId));
+
 export function canPublish(card: Card, pool: Pool, personId: string): Check {
-  if (roleOf(pool, personId) !== 'organizer') return { ok: false, reason: 'Only an organizer can lock the card.' };
+  if (!canLockCards(pool, personId)) return { ok: false, reason: 'Only an organizer can lock the card.' };
   if (card.status === 'published' || card.status === 'settled') return { ok: false, reason: 'Already locked.' };
   if (card.legs.length < 2) return { ok: false, reason: 'A parlay needs at least two legs.' };
   return { ok: true };
@@ -174,7 +178,7 @@ export function describeRules(r: Rules): string[] {
   const lines = [
     `${r.legsPerMember} leg${r.legsPerMember === 1 ? '' : 's'} per person, up to ${r.maxLegs} on a card`,
     r.lock.kind === 'manual'
-      ? 'An organizer locks the card'
+      ? (r.anyoneLocks ? 'Anyone in the group locks the card' : 'An organizer locks the card')
       : r.lock.kind === 'time'
         ? `Picks close at ${new Date(r.lock.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET`
         : 'Picks close when the first game on the card starts',
@@ -185,5 +189,6 @@ export function describeRules(r: Rules): string[] {
     lines.push(`Each leg between ${r.minPrice !== null ? fmtPrice(r.minPrice) : 'any'} and ${r.maxPrice !== null ? fmtPrice(r.maxPrice) : 'any'}`);
   }
   if (r.oneLegPerGame) lines.push('One leg per game');
+  if (r.anyoneLocks && r.lock.kind !== 'manual') lines.push('Anyone in the group can lock the card');
   return lines;
 }

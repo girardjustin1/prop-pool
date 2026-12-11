@@ -14,6 +14,7 @@ export const CardFilling: S = { name: 'Open · your slot', render: card(CARDS.fi
 export const CardMine: S = { name: 'Open · your leg is in', render: card(CARDS.mine) };
 export const CardMember: S = { name: 'Open · as a member', render: card(CARDS.mine, { me: 'dee' }) };
 export const CardFull: S = { name: 'Full · organizer can publish', render: card(CARDS.full) };
+export const CardFullAnyoneLocks: S = { name: 'Full · member can lock (group lets anyone)', render: card(CARDS.full, { me: 'dee', pool: { ...base.pool, rules: { ...base.pool.rules, anyoneLocks: true } } }) };
 export const CardPublishSheet: S = { name: 'Publish sheet', render: card(CARDS.locked, { publishOpen: true, now: AFTER_LOCK }) };
 export const CardLocked: S = { name: 'Picks closed · organizer', render: card(CARDS.locked, { now: AFTER_LOCK }) };
 export const CardLockedMember: S = { name: 'Picks closed · member', render: card(CARDS.locked, { now: AFTER_LOCK, me: 'dee' }) };
