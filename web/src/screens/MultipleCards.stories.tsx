@@ -43,6 +43,14 @@ export const GroupCardsMember: S = {
   name: 'Group · today’s cards (member)',
   render: () => <PoolScreen {...group} me="dee" today={MAIN} cards={TODAY} moreCards={TODAY.length - 1} />,
 };
+export const GroupCardsMemberKept: S = {
+  name: 'Group · today’s cards (member, only organizers start cards)',
+  render: () => <PoolScreen {...group} pool={{ ...group.pool, rules: { ...group.pool.rules, organizersStartCards: true } }} me="dee" today={MAIN} cards={TODAY} moreCards={TODAY.length - 1} />,
+};
+export const GroupNoCardKept: S = {
+  name: 'Group · no card yet (member, only organizers start cards)',
+  render: () => <PoolScreen {...group} pool={{ ...group.pool, rules: { ...group.pool.rules, organizersStartCards: true } }} me="dee" today={CARDS.empty} cards={[]} noCardToday />,
+};
 export const GroupNoCard: S = {
   name: 'Group · no card yet today',
   render: () => <PoolScreen {...group} today={CARDS.empty} cards={[]} noCardToday />,

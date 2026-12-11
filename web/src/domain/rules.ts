@@ -166,6 +166,10 @@ export function canAdd(card: Card, pool: Pool, personId: string, pick: Pick, now
 export const canLockCards = (pool: Pool, personId: string) =>
   roleOf(pool, personId) === 'organizer' || (!!pool.rules.anyoneLocks && pool.members.some((m) => m.personId === personId));
 
+/** Can `personId` start a new card in this group? Anyone in it, unless the group keeps that to organizers. */
+export const canStartCards = (pool: Pool, personId: string) =>
+  roleOf(pool, personId) === 'organizer' || (!pool.rules.organizersStartCards && pool.members.some((m) => m.personId === personId));
+
 export function canPublish(card: Card, pool: Pool, personId: string): Check {
   if (!canLockCards(pool, personId)) return { ok: false, reason: 'Only an organizer can lock the card.' };
   if (card.status === 'published' || card.status === 'settled') return { ok: false, reason: 'Already locked.' };
@@ -190,5 +194,6 @@ export function describeRules(r: Rules): string[] {
   }
   if (r.oneLegPerGame) lines.push('One leg per game');
   if (r.anyoneLocks && r.lock.kind !== 'manual') lines.push('Anyone in the group can lock the card');
+  if (r.organizersStartCards) lines.push('Only organizers start new cards');
   return lines;
 }

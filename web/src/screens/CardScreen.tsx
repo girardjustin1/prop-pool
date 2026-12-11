@@ -14,7 +14,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import type { Card, Game, Person, Pool } from '../domain/types';
-import { canDeleteCard, canLockCards, canPublish, canSetOut, cardName, cardRuleChanges, isOut, legsBy, lockTime, onCard, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
+import { canDeleteCard, canLockCards, canPublish, canStartCards, canSetOut, cardName, cardRuleChanges, isOut, legsBy, lockTime, onCard, roleOf, slotsLeft, waitingOn, withCardRules } from '../domain/rules';
 import { CardSwitcher } from '../components/cards';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime, fmtUntil } from '../domain/format';
@@ -95,7 +95,7 @@ export function CardScreen(p: CardScreenProps) {
   const publishCheck = canPublish(card, pool, me);
   const { price } = cardNumbers(card, pool);
   const lock = lockTime(card, r);
-  const switcher = many ? <CardSwitcher cards={p.cards!} current={card.id} onPick={p.onPickCard} onNew={p.onNewCard} /> : undefined;
+  const switcher = many ? <CardSwitcher cards={p.cards!} current={card.id} onPick={p.onPickCard} onNew={canStartCards(pool, me) ? p.onNewCard : undefined} /> : undefined;
   const header = <AppHeader title={many ? cardName(card) : 'Today’s card'} below={switcher} subtitle={fmtDay(card.date)} badge={p.live ? <LiveBadge status={p.live} /> : undefined} right={<HeaderRight pool={pool} me={personOf(me)} chrome={p} />} />;
   const nudge = (id: string) => { setNudged((x) => new Set(x).add(id)); p.onNudge?.(id); };
 

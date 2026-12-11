@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parlayAmerican, payout, toAmerican, toDecimal } from './odds';
-import { canAdd, canPublish, describeRules, lockTime, pickOf, slotsLeft, waitingOn } from './rules';
+import { canAdd, canPublish, canStartCards, describeRules, lockTime, pickOf, slotsLeft, waitingOn } from './rules';
 import { search } from './search';
 import { GAMES, findSelection } from '../fixtures/games';
 import { CARDS, ME, NOW, POOLS } from '../fixtures/pools';
@@ -90,6 +90,14 @@ describe('rules', () => {
     expect(canPublish(CARDS.full, open, 'stranger').ok).toBe(false);
     expect(canPublish(CARDS.empty, open, 'dee').ok).toBe(false);
     expect(describeRules(open.rules)).toContain('Anyone in the group locks the card');
+  });
+  it('lets anyone start a card unless the group keeps it to organizers', () => {
+    expect(canStartCards(pool, 'dee')).toBe(true);
+    const kept = { ...pool, rules: { ...pool.rules, organizersStartCards: true } };
+    expect(canStartCards(kept, 'dee')).toBe(false);
+    expect(canStartCards(kept, ME)).toBe(true);
+    expect(canStartCards(pool, 'stranger')).toBe(false);
+    expect(describeRules(kept.rules)).toContain('Only organizers start new cards');
   });
 });
 

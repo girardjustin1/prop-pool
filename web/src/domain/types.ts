@@ -137,6 +137,8 @@ export interface Rules {
   oneLegPerGame: boolean;
   /** Who can lock a card: organizers only (unset or false), or anyone in the group. A group rule; cards don't change it. */
   anyoneLocks?: boolean;
+  /** Only organizers can start a new card (true); unset or false: anyone in the group. A group rule. */
+  organizersStartCards?: boolean;
 }
 
 export interface Pool {

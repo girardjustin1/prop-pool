@@ -18,7 +18,7 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import StarRounded from '@mui/icons-material/StarRounded';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import type { MarketType, Person, Pool, Role, Rules, Sport } from '../domain/types';
-import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, describeRules, roleOf, sameName } from '../domain/rules';
+import { ALL_MARKETS, ALL_SPORTS, MARKET_LABEL, SPORT_LABEL, canDeletePool, canLeave, canStartCards, describeRules, roleOf, sameName } from '../domain/rules';
 import { fmtPrice } from '../domain/odds';
 import { fmtDay, fmtTime } from '../domain/format';
 import { ActionBar, AppHeader, Note, Panel, Screen, SectionTitle, Sheet, SmallPill } from '../components/chrome';
@@ -70,6 +70,7 @@ function Row({ children, onClick, end }: { children: ReactNode; onClick?: () => 
 
 export function PoolScreen(p: PoolScreenProps) {
   const organizer = roleOf(p.pool, p.me) === 'organizer';
+  const starter = canStartCards(p.pool, p.me);
   const [confirm, setConfirm] = useState<'delete' | 'leave' | 'rename' | null>(p.confirm ?? null);
   const leave = canLeave(p.pool, p.me);
   const cardsTotal = (p.pastCards ?? 0) + (p.cards?.length ?? 1);
@@ -106,15 +107,15 @@ export function PoolScreen(p: PoolScreenProps) {
         <>
           <SectionTitle
             aside={p.cards.length ? `${p.cards.length} ${p.cards.length === 1 ? 'card' : 'cards'} · ${fmtDay(p.today.date)}` : fmtDay(p.today.date)}
-            action={p.cards.length > 0 ? <SmallPill onClick={p.onNewCard} icon={<AddRounded sx={{ fontSize: 20 }} />}>New card</SmallPill> : undefined}
+            action={p.cards.length > 0 && starter ? <SmallPill onClick={p.onNewCard} icon={<AddRounded sx={{ fontSize: 20 }} />}>New card</SmallPill> : undefined}
           >Today’s cards</SectionTitle>
           {p.cards.length > 0
             ? <CardList cards={p.cards} pool={p.pool} me={p.me} personOf={p.personOf} onOpen={p.onOpenCard} />
             : (
               <Panel tinted sx={{ p: 2, textAlign: 'center' }}>
                 <Typography sx={{ fontSize: 16, fontWeight: 700 }}>No card yet today</Typography>
-                <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25 }}>Anyone can start one; everyone gets a notification.</Typography>
-                <Button variant="contained" onClick={p.onNewCard} startIcon={<AddRounded />} sx={{ mt: 1.5, minHeight: 44 }}>Start today’s card</Button>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25 }}>{starter ? (p.pool.rules.organizersStartCards ? 'Organizers start cards here' : 'Anyone can start one') + '; everyone gets a notification.' : 'An organizer starts cards in this group.'}</Typography>
+                {starter && <Button variant="contained" onClick={p.onNewCard} startIcon={<AddRounded />} sx={{ mt: 1.5, minHeight: 44 }}>Start today’s card</Button>}
               </Panel>
             )}
         </>
@@ -361,7 +362,13 @@ export function RulesScreen(p: RulesScreenProps) {
         <ChipToggle on={r.lock.kind === 'firstGame'} onClick={() => set('lock', { kind: 'firstGame' })}>First game on the card</ChipToggle>
       </Stack>
       <Note>Pick one. By hand: the card stays open until someone locks it. With a time, games that start before it can’t go on the card. Games already started never can.</Note>
-      {!p.forCard && <Toggle label="Anyone can lock the card" hint="Not just organizers. Once locked, nobody can change it" checked={!!r.anyoneLocks} onChange={(v) => set('anyoneLocks', v)} />}
+      {!p.forCard && (
+        <>
+          <SectionTitle>Who can</SectionTitle>
+          <Toggle label="Anyone can lock the card" hint="Not just organizers. Once locked, nobody can change it" checked={!!r.anyoneLocks} onChange={(v) => set('anyoneLocks', v)} />
+          <Toggle label="Anyone can start a card" hint="Off: only organizers start new cards. Everyone still picks on them" checked={!r.organizersStartCards} onChange={(v) => set('organizersStartCards', !v)} />
+        </>
+      )}
 
       <SectionTitle>Sports</SectionTitle>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, px: 2 }}>
