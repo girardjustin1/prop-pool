@@ -356,11 +356,11 @@ export function RulesScreen(p: RulesScreenProps) {
 
       <SectionTitle>Picks close</SectionTitle>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, px: 2 }}>
-        <ChipToggle on={r.lock.kind === 'manual'} onClick={() => set('lock', { kind: 'manual' })}>{r.anyoneLocks ? 'Locked by hand' : 'Organizer locks it'}</ChipToggle>
+        <ChipToggle on={r.lock.kind === 'manual'} onClick={() => set('lock', { kind: 'manual' })}>Locked by hand</ChipToggle>
         {LOCK_TIMES.map((t) => <ChipToggle key={t} on={lockAt === t} onClick={() => set('lock', { kind: 'time', at: t })}>{fmtTime(t)} ET</ChipToggle>)}
         <ChipToggle on={r.lock.kind === 'firstGame'} onClick={() => set('lock', { kind: 'firstGame' })}>First game on the card</ChipToggle>
       </Stack>
-      <Note>By default an organizer locks the card by hand. With a time, games that start before it can’t go on the card. Games already started never can.</Note>
+      <Note>Pick one. By hand: the card stays open until someone locks it. With a time, games that start before it can’t go on the card. Games already started never can.</Note>
       {!p.forCard && <Toggle label="Anyone can lock the card" hint="Not just organizers. Once locked, nobody can change it" checked={!!r.anyoneLocks} onChange={(v) => set('anyoneLocks', v)} />}
 
       <SectionTitle>Sports</SectionTitle>
